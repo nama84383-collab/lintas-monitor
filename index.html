@@ -29,22 +29,27 @@ td,th{border-color:var(--line)}.green{color:var(--teal)}.purple{color:var(--viol
 <label><span id=pLabel>Password</span><input id=pass type=password autocomplete=current-password required></label>
 <label id=confirmLabel hidden>Ulangi password baru<input id=confirmPass type=password autocomplete=new-password></label>
 <p class=error id=err></p><button class=primary id=enter>Masuk</button></form></div>
-<div id=app hidden><header><nav><div class=brand><i class=logo>LP</i> LINTAS PERSADA</div><div class=group><button id=home>Ringkasan</button><button id=routers>Router SNMP</button><button id=github>Pembaruan GitHub</button><button id=theme>☾ Gelap</button><button id=account>Akun</button><button id=out>Keluar ↗</button></div></nav></header>
+<div id=app hidden><header><nav><div class=brand><i class=logo>LP</i> LINTAS PERSADA</div><div class=group><button id=home>Ringkasan</button><button id=routers>Router SNMP</button><button id=olts>OLT GPON</button><button id=github>Pembaruan GitHub</button><button id=theme>☾ Gelap</button><button id=account>Akun</button><button id=out>Keluar ↗</button></div></nav></header>
 <main><div class=row><div><h1 id=head>Ringkasan jaringan</h1><small id=detail></small></div><div class=group><button id=reload title="Perbarui tampilan">↻ Segarkan</button><select id=pick aria-label=Router></select><button id=add class=primary>＋ Tambah MikroTik</button></div></div>
 <div id=notice></div><section id=empty hidden><h2>Hubungkan MikroTik pertama</h2><p>Siapkan alamat IP dan community SNMP v2c dengan akses baca.</p><button class=primary id=first>Tambah MikroTik</button></section>
 <section id=manage hidden><h2>Daftar router</h2><div class=scroll><table><thead><tr><th>Nama router</th><th>IP dan port</th><th>Status</th><th>Penyimpanan</th><th>Tindakan</th></tr></thead><tbody id=devices></tbody></table></div></section>
-<div id=monitor><section id=hw><div><small>MIKROTIK · IDENTITAS</small><b id=identity></b><small id=model></small></div><div><small>CPU</small><b id=cpu></b><progress id=cpuBar max=100></progress></div><div><small>RAM</small><b id=mem></b><progress id=memBar max=100></progress></div><div><small>Suhu</small><b id=temp></b></div><div><small>Uptime SNMP</small><b id=uptime></b></div></section><div class=cards><article><small>PPPoE aktif</small><b id=online></b></article><article><small>Interface aktif</small><b id=interfaces></b></article><article><small>↓ Unduh PPPoE</small><b id=down class=green></b></article><article><small>↑ Unggah PPPoE</small><b id=up class=purple></b></article></div>
+<div id=monitor><div id=optical hidden><section style="background:#11374a;color:white;margin-bottom:14px" class=row><div><small style="color:#9cede0">GPON · SNMP v2c</small><h2 id=oltModel></h2><span id=oltIdentity></span></div><div>Uptime SNMP　<b id=oltUptime></b><p id=oltNote></p></div><div class=group><button id=editOLT>Edit OLT</button><button class=danger id=deleteOLT>Hapus OLT</button></div></section><div class=cards><article><small>ONU terdaftar</small><b id=onuTotal></b></article><article><small>ONU online</small><b id=onuUp class=green></b></article><article><small>ONU offline</small><b id=onuDown class=danger></b></article><article><small>Interface aktif</small><b id=oltPorts></b></article></div></div><section id=onuPanel hidden>
+<div class=row><div><h2>ONU · GPON</h2><small id=onuInfo></small></div><div class=group><input id=filterONU type=search placeholder="Nama, SN, PPPoE atau ID"><button class=primary id=addONU>＋ Nama lokal</button></div></div>
+<div class=scroll><table><thead><tr><th>PON / ID</th><th>Nama lokal</th><th>Deskripsi OLT</th><th>Serial</th><th>Status ONU</th><th>RX ONU</th><th>TX ONU</th><th>PPPoE</th><th>Edit</th></tr></thead><tbody id=onus></tbody></table></div>
+<small>Daya optik mengikuti format asli perangkat. Nama lokal hanya disimpan di STB.</small>
+</section>
+<section id=hw><div><small>MIKROTIK · IDENTITAS</small><b id=identity></b><small id=model></small></div><div><small>CPU</small><b id=cpu></b><progress id=cpuBar max=100></progress></div><div><small>RAM</small><b id=mem></b><progress id=memBar max=100></progress></div><div><small>Suhu</small><b id=temp></b></div><div><small>Uptime SNMP</small><b id=uptime></b></div></section><div class=cards><article><small>PPPoE aktif</small><b id=online></b></article><article><small>Interface aktif</small><b id=interfaces></b></article><article><small>↓ Unduh PPPoE</small><b id=down class=green></b></article><article><small>↑ Unggah PPPoE</small><b id=up class=purple></b></article></div>
 <div class=grid><section id=chartBox><div class=row><div><small id=kind></small><h2 id=target></h2></div><select id=hours aria-label=Periode><option value=1>1 jam</option><option value=6>6 jam</option><option value=24>24 jam</option><option value=168>7 hari</option><option value=720>30 hari</option></select></div><div class=legend><span class=green id=rx></span><span class=purple id=tx></span></div><canvas id=plot></canvas><small id=hint></small></section>
 <section><h2>10 pelanggan teratas</h2><small>Unduh + unggah · Mbps</small><div id=best></div></section></div>
 <section><div class=row><div class=tabs><button id=total>Total PPPoE</button><button id=pp>PPPoE</button><button id=eth>Interface</button></div><input id=q type=search placeholder="Cari pelanggan atau port…"></div><div class=scroll><table><thead><tr><th id=col>Nama</th><th>Status</th><th id=inCol></th><th id=outCol></th><th>Total Mbps</th></tr></thead><tbody id=rows></tbody></table></div></section><section><h2>Perubahan koneksi</h2><small>30 kejadian terakhir sejak pemantauan dimulai · pilih nama untuk melihat grafik</small><div id=logList></div></section></div></main></div>
-<dialog id=settings><form id=change><div class=row><h2>Keamanan akun</h2><button type=button id=cancel>Tutup</button></div><small>admin · Sesi berakhir setelah 30 menit tanpa aktivitas atau maksimal 8 jam.</small><label>Password saat ini<input type=password autocomplete=current-password required id=oldPass></label><label>Password baru · minimal 12 karakter<input type=password minlength=12 autocomplete=new-password required id=newPass></label><label>Ulangi password baru<input id=repeatPass type=password autocomplete=new-password required></label><button class=primary>Ganti password</button><p id=changeMsg role=status></p></form></dialog><dialog id=modal><form id=editor><div class=row><h2 id=editTitle>Tambah MikroTik</h2><button type=button id=closeBtn>✕</button></div>
-<small>SNMP v2c · Hanya baca. Aktifkan SNMP di router terlebih dahulu.</small>
-<label>Nama router<input id=routerName required maxlength=80 placeholder="POP Colomadu"></label>
+<dialog id=aliasDialog><form id=aliasForm><h2>Nama dan deskripsi ONU</h2><small>Disimpan di STB. Gunakan indeks PON.ID sesuai tabel SNMP.</small><label>Indeks PON.ID<input id=onuIndex required placeholder="1.12"></label><label>Serial ONU<input id=onuSerial maxlength=100></label><label>Nama lokal<input id=onuName required maxlength=100></label><label>Username PPPoE<input id=onuUser list=pppNames maxlength=100></label><datalist id=pppNames></datalist><p id=aliasError class=error></p><div class=group><button id=cancelONU type=button>Batal</button><button id=removeName type=button class=danger>Hapus nama</button><button class=primary>Simpan</button></div></form></dialog><dialog id=settings><form id=change><div class=row><h2>Keamanan akun</h2><button type=button id=cancel>Tutup</button></div><small>admin · Sesi berakhir setelah 30 menit tanpa aktivitas atau maksimal 8 jam.</small><label>Password saat ini<input type=password autocomplete=current-password required id=oldPass></label><label>Password baru · minimal 12 karakter<input type=password minlength=12 autocomplete=new-password required id=newPass></label><label>Ulangi password baru<input id=repeatPass type=password autocomplete=new-password required></label><button class=primary>Ganti password</button><p id=changeMsg role=status></p></form></dialog><dialog id=modal><form id=editor><div class=row><h2 id=editTitle>Tambah MikroTik</h2><button type=button id=closeBtn>✕</button></div>
+<small>SNMP v2c · Hanya baca. Aktifkan SNMP di perangkat terlebih dahulu.</small>
+<label>Nama perangkat<input id=routerName required maxlength=80 placeholder="POP Colomadu"></label>
 <label>Alamat IPv4 privat<input id=host required placeholder="172.16.50.1"></label>
 <label>Port UDP<input id=port required type=number min=1 max=65535 value=161></label>
 <label>Interval polling<select id=interval><option value=10>10 detik</option><option value=30>30 detik</option><option value=60 selected>60 detik</option><option value=300>5 menit</option></select></label><label>Community<input type=password id=community autocomplete=off></label>
 <label>Awalan nama PPPoE<input id=prefix value=pppoe- required></label>
-<p id=result></p><div class=row><button type=button id=test>Uji SNMP</button><button id=save class=primary>Simpan router</button></div></form></dialog>
+<p id=result></p><div class=row><button type=button id=test>Uji SNMP</button><button id=save class=primary>Simpan perangkat</button></div></form></dialog>
 <dialog id=updates>
 <div class=row><h2>Pembaruan GitHub</h2><button id=done aria-label=Tutup>✕</button></div>
 <p class=muted style="margin:12px 0 18px">Rilis stabil · verifikasi SHA-256</p>
@@ -97,7 +102,7 @@ $('reload').onclick=()=>{lastGraph='';refresh()}
 
 function gate(change=false){
  if(!change)lastGraph=''
- $('settings').close();$('change').reset();$('community').value='';
+ $('aliasDialog').close();$('settings').close();$('change').reset();$('community').value='';
  logged=false;changing=change;$('updates').close();$('modal').close();$('gate').hidden=false;$('app').hidden=true;$('pass').value=$('confirmPass').value=$('err').textContent=''
  $('userLabel').hidden=change;$('confirmLabel').hidden=!change;$('gTitle').textContent=change?'Ganti password awal':'Masuk ke monitor';$('note').textContent=change?'Gunakan minimal 12 karakter untuk akun admin.':'Panel administrator jaringan';$('pLabel').textContent=change?'Password baru':'Password';$('enter').textContent=change?'Simpan dan lanjutkan':'Masuk'
 }
@@ -115,38 +120,109 @@ $('login').onsubmit=async e=>{e.preventDefault();try{
  }catch(e){$('err').textContent=e.message}}
 function openApp(){logged=true;$('err').textContent='';$('gate').hidden=true;$('app').hidden=false;refresh()}
 $('out').onclick=async()=>{try{await api('logout',{});location.reload()}catch(e){$('notice').textContent=e.message}}
+let olt=false,editOLT=false,allDevices=[],labelID=''
+function navigateOLT(v,list=false){olt=v;manage=list;switchRouter('');render()}
+$('olts').onclick=()=>navigateOLT(true)
+$('filterONU').oninput=()=>renderONU(devices.find(d=>d.ID===id))
+$('addONU').onclick=()=>editONU({})
+$('cancelONU').onclick=()=>$('aliasDialog').close()
+function editONU(row){
+ let d=devices.find(v=>v.ID===id),a=d.Labels?.[row.Index]||{}
+ labelID=id;$('onuIndex').value=row.Index||'1.';$('onuIndex').readOnly=!!row.Index
+ $('onuSerial').value=row.Serial||a.Serial||'';$('onuName').value=a.Name||row.Description||''
+ $('onuUser').value=a.PPPoE||'';$('removeName').hidden=!a.Name;$('aliasError').textContent=''
+ $('pppNames').replaceChildren()
+ for(let r of allDevices.filter(v=>!v.OLT))for(let p of r.Ports||[])if(p.PPP)$('pppNames').append(new Option(r.Name,p.Name.replace(/^</,'').replace(/>$/,'').slice(r.Prefix.length)))
+ $('aliasDialog').showModal()
+}
+async function writeName(remove){
+ if(remove&&!confirm('Hapus nama lokal ini dari STB?'))return
+ let Label={Index:$('onuIndex').value.trim(),Serial:$('onuSerial').value.trim(),Name:$('onuName').value.trim(),PPPoE:$('onuUser').value.trim()}
+ try{await api('onu',{ID:labelID,Label,Remove:remove});$('aliasDialog').close();await refresh()}catch(e){$('aliasError').textContent=e.message}
+}
+$('aliasForm').onsubmit=e=>{e.preventDefault();writeName(false)}
+$('removeName').onclick=()=>writeName(true)
+function renderONU(d){
+ if(!d)return
+ let o=d.Optical||{},items=new Map((o.Rows||[]).map(r=>[r.Index,r]))
+ for(let k of Object.keys(d.Labels||{}))if(!items.has(k))items.set(k,{Index:k,Status:'Lokal'})
+ $('onuInfo').textContent=[o.Note,o.ObjectID?'sysObjectID '+o.ObjectID:'',items.size+' baris'].filter(Boolean).join(' · ')
+ let body=$('onus');body.replaceChildren()
+ for(let r of [...items.values()].sort((a,b)=>a.Index.localeCompare(b.Index,'en',{numeric:true}))){
+ let a=d.Labels?.[r.Index]||{},mismatch=a.Serial&&r.Serial&&r.Serial!==a.Serial
+ let fields=[r.Index.replace('.','/'),mismatch?'SN berubah':a.Name,r.Description,r.Serial||a.Serial,d.Status==='Online'?r.Status:'Data lama',r.RX,r.TX,mismatch?'':a.PPPoE]
+ if(![r.Index,...fields].join(' ').toLowerCase().includes($('filterONU').value.toLowerCase()))continue
+ let tr=body.insertRow();fields.forEach((v,i)=>cell(tr,v||'—',i===4&&v==='Online'?'green':v==='Offline'||v==='SN berubah'?'danger':''))
+ action(cell(tr,''),'Nama',()=>editONU(r))
+ }
+ if(!body.children.length){let t=cell(body.insertRow(),'Belum ada ONU yang sesuai.');t.colSpan=9}
+}
+function renderOLT(d){
+ let o=d.Optical||{},count=o.Total,up=o.Online
+ ppp=false
+ $('head').textContent=d.Name
+ $('onuTotal').textContent=count??'—';$('onuUp').textContent=up??'—'
+ $('onuDown').textContent=count!=null&&up!=null?count-up:'—'
+ $('oltPorts').textContent=ports.length?ports.filter(p=>p.Up).length+' / '+ports.length:'—'
+ $('oltModel').textContent=d.Health?.Model||'GLOBAL GPON';$('oltIdentity').textContent=d.Health?.Identity||d.Host
+ $('oltUptime').textContent=$('uptime').textContent
+ $('oltNote').textContent=ports.length?ports.some(p=>p.NoCounter)?'Sebagian port tidak menyediakan counter 64-bit.':'Pilih port untuk melihat grafik RX dan TX.':'Tabel interface belum tersedia.'
+ if(!selected)selected=(ports.find(p=>/pon/i.test(p.Name))||ports[0])?.Name||''
+ renderONU(d);show()
+}
+
+$('deleteOLT').onclick=async()=>{if(!confirm('Lepas OLT dan hapus semua nama lokalnya? Perangkat fisik tidak diubah.'))return
+ try{await api('delete',{ID:id});switchRouter('');await refresh()}catch(e){$('notice').textContent=e.message}}
+$('editOLT').onclick=()=>edit(devices.find(v=>v.ID===id))
 function edit(d={}){
- editing=d.ID||'';$('editTitle').textContent=editing?'Edit MikroTik':'Tambah MikroTik'
+ editOLT=!!(d.OLT||olt)
+ $('prefix').parentElement.hidden=editOLT
+ $('prefix').disabled=editOLT
+ for(let option of $('interval').options)option.disabled=editOLT&&+option.value<60
+ $('routerName').placeholder=editOLT?'GLOBAL GPON 1 PON':'POP Colomadu'
+ $('host').placeholder=editOLT?'IP manajemen OLT':'IP MikroTik'
+
+ editing=d.ID||'';$('editTitle').textContent=(editing?'Edit ':'Tambah ')+(editOLT?'OLT GPON':'MikroTik')
  $('routerName').value=d.Name||'';$('host').value=d.Host||'';$('port').value=d.Port||161;$('interval').value=d.Interval||60;$('prefix').value=d.Prefix||'pppoe-';$('community').value='';$('community').placeholder=editing?'Kosongkan jika tetap sama':'Community baca saja';$('result').textContent='';$('modal').showModal()
 }
 $('add').onclick=$('first').onclick=()=>edit();$('closeBtn').onclick=()=>$('modal').close()
-function entry(){return {Interval:+$('interval').value,ID:editing,Name:$('routerName').value.trim(),Host:$('host').value.trim(),Port:+$('port').value,Prefix:$('prefix').value,Community:$('community').value}}
+function entry(){return {OLT:editOLT,Interval:+$('interval').value,ID:editing,Name:$('routerName').value.trim(),Host:$('host').value.trim(),Port:+$('port').value,Prefix:$('prefix').value,Community:$('community').value}}
 async function submit(test){
  if(!$('editor').reportValidity())return
  $('save').disabled=$('test').disabled=true
  let el=$('result');el.className='muted';el.textContent=test?'Membaca interface…':'Menyimpan…'
  try{let r=await api(test?'test':'save',entry())
- if(test){el.className='green';el.textContent='Terhubung · '+r+' interface ditemukan'}
+ if(test){el.className='green';el.textContent=editOLT?[r.Model,r.Interfaces+' interface',r.ONUs+' ONU terdeteksi',r.Note].filter(Boolean).join(' · '):'Terhubung · '+r+' interface ditemukan'}
  else{$('modal').close();switchRouter(r);manage=false;await refresh()}
  }catch(e){el.className='error';el.textContent=e.message}finally{$('save').disabled=$('test').disabled=false}
 }
 $('test').onclick=()=>submit(true);$('editor').onsubmit=e=>{e.preventDefault();submit(false)}
-function switchRouter(v){id=v;selected='';$('q').value='';ppp=true;serial++}
+function switchRouter(v){$('filterONU').value='';id=v;selected='';$('q').value='';ppp=true;serial++}
 $('pick').onchange=e=>{switchRouter(e.target.value);render()}
-$('routers').onclick=()=>{manage=true;render()};$('home').onclick=()=>{manage=false;render()}
+$('routers').onclick=()=>navigateOLT(false,true);$('home').onclick=()=>navigateOLT(false)
 function cell(tr,text,cls=''){let t=tr.insertCell();t.textContent=text;t.className=cls;return t}
 function action(td,text,fn,cls=''){let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=cls;td.append(b)}
 async function refresh(){
  lastPoll=Date.now();let n=++refreshID
- try{let seen=activeSince;let a=await api('api');lastActivitySent=seen;if(n!==refreshID||!logged)return;devices=a;render()}
+ try{let seen=activeSince;let a=await api('api');lastActivitySent=seen;if(n!==refreshID||!logged)return;allDevices=a;render()}
  catch(e){$('notice').textContent='Gagal memperbarui data · '+e.message}
 }
 function render(){
+ devices=allDevices.filter(d=>!!d.OLT===olt)
+ $('olts').className=olt?'active':''
+ $('empty').querySelector('h2').textContent=olt?'Hubungkan OLT GLOBAL V1600GS':'Hubungkan MikroTik pertama'
+ $('first').textContent=olt?'Tambah OLT':'Tambah MikroTik'
+ $('add').textContent='＋ '+$('first').textContent
+ $('optical').hidden=$('onuPanel').hidden=!olt
+ $('hw').hidden=$('hw').nextElementSibling.hidden=$('best').parentElement.hidden=$('pp').hidden=$('total').hidden=olt
+ $('chartBox').parentElement.style.gridTemplateColumns=olt?'minmax(0,1fr)':''
+ $('q').placeholder=olt?'Cari port…':'Cari pelanggan atau port…'
+
  $('notice').textContent=''
- $('home').className=manage?'':'active';$('routers').className=manage?'active':''
- $('head').textContent=manage?'Router SNMP':'Ringkasan jaringan'
+ $('home').className=manage||olt?'':'active';$('routers').className=manage?'active':''
+ $('head').textContent=olt?'OLT GPON':manage?'Router SNMP':'Ringkasan jaringan'
  $('pick').hidden=manage||!devices.length;$('empty').hidden=!!devices.length;$('manage').hidden=!manage||!devices.length;$('monitor').hidden=manage||!devices.length
- $('detail').textContent=devices.length+' router terdaftar'
+ $('detail').textContent=devices.length+(olt?' OLT terdaftar':' router terdaftar')
  if(!devices.length)return
  if(!devices.some(d=>d.ID===id))switchRouter(devices[0].ID)
  if(manage){
@@ -156,11 +232,12 @@ function render(){
  return}
  $('pick').replaceChildren(...devices.map(d=>new Option(d.Name,d.ID)));$('pick').value=id
  let d=devices.find(d=>d.ID===id);ports=[...(d.Ports||[])].sort((a,b)=>sum(b)-sum(a))
- $('detail').textContent=[d.Host,d.Status,d.DB,(d.Interval||60)+' detik',ports.length?'Data '+stamp(d.At):'Belum ada data'].join('  ·  ')
+ $('detail').textContent=[d.Host,d.Status,d.DB,(d.Interval||60)+' detik',(ports.length||d.Health?.Model)?'Data '+stamp(d.At):'Belum ada data'].join('  ·  ')
  let clients=ports.filter(p=>p.PPP&&p.Up),valid=clients.filter(p=>p.Valid),eth=ports.filter(p=>!p.PPP)
  resources(d,valid)
- if(d.Status!=='Online')$('notice').textContent=d.Status==='Menunggu'?'Menunggu pembacaan SNMP pertama.':'SNMP gagal. Data terakhir mungkin sudah kedaluwarsa. Periksa koneksi di menu Router SNMP.'
+ if(d.Status!=='Online')$('notice').textContent=d.Status==='Menunggu'?'Menunggu pembacaan SNMP pertama.':'SNMP gagal. Data terakhir mungkin sudah kedaluwarsa. Periksa koneksi perangkat.'
  else if(valid.length<clients.length)$('notice').textContent=valid.length+' dari '+clients.length+' pelanggan terukur. Tunggu dua polling sukses untuk menghitung Mbps.'
+ if(olt)return renderOLT(d)
  $('online').textContent=ports.length?clients.length:'—';$('interfaces').textContent=ports.length?eth.filter(p=>p.Up).length+' / '+eth.length:'—'
  for(let [k,f] of [['down','Tx'],['up','Rx']])$(k).textContent=valid.length?fmt(valid.reduce((n,p)=>n+p[f],0))+' Mbps':'—'
  $('best').replaceChildren();if(!valid.length)$('best').textContent='Belum ada trafik terukur.'
@@ -178,7 +255,7 @@ function table(){
  let body=$('rows');body.replaceChildren()
  for(let p of ports.filter(p=>p.PPP===ppp&&p.Name.toLowerCase().includes($('q').value.toLowerCase()))){
  let row=body.insertRow();row.onclick=()=>choose(p);if(p.Name===selected)row.className='sel'
- cell(row,label(p));cell(row,p.Up?'Aktif':'Down',p.Up?'green':'danger');for(let n of [p.PPP?p.Tx:p.Rx,p.PPP?p.Rx:p.Tx,sum(p)])cell(row,p.Valid?fmt(n):'—')
+ cell(row,label(p));cell(row,p.Unknown?'—':p.Up?'Aktif':'Down',p.Unknown?'':p.Up?'green':'danger');for(let n of [p.PPP?p.Tx:p.Rx,p.PPP?p.Rx:p.Tx,sum(p)])cell(row,p.Valid?fmt(n):'—')
  }
  if(!body.children.length)cell(body.insertRow(),'Tidak ada hasil')
 }

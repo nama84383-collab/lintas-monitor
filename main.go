@@ -25,11 +25,12 @@ import (
 var page []byte
 
 type Port struct {
-	Name           string
-	PPP, Up, Valid bool
-	Rx, Tx         float64
-	idx            string
-	in, out        uint64
+	Name               string
+	PPP, Up, Valid     bool
+	Unknown, NoCounter bool
+	Rx, Tx             float64
+	idx                string
+	in, out            uint64
 }
 type Sample struct {
 	At     time.Time
@@ -133,7 +134,7 @@ func ratesAt(a *Sample, old Sample, seconds int) {
 	}
 	for i, p := range a.Ports {
 		q, ok := prior[p.Name]
-		if !ok || !p.Up || !q.Up || q.idx != p.idx || p.in < q.in || p.out < q.out {
+		if p.NoCounter || q.NoCounter || !ok || !p.Up || !q.Up || q.idx != p.idx || p.in < q.in || p.out < q.out {
 			continue
 		}
 		p.Rx = float64(p.in-q.in) * 8 / dt / 1e6
@@ -208,6 +209,8 @@ func graph(w http.ResponseWriter, r *http.Request) {
 }
 
 type Device struct {
+	OLT                               bool
+	Labels                            map[string]Label
 	ID, Name, Host, Prefix, Community string
 	Port                              uint16
 	Interval                          int
@@ -217,6 +220,7 @@ type Config struct {
 	Devices map[string]Device
 }
 type View struct {
+	Optical Optical
 	Device
 	Sample
 	Status, DB string
@@ -254,7 +258,7 @@ func start(d Device) {
 	if d.Interval == 0 {
 		d.Interval = 60
 	}
-	secret := d.Community
+	target := d
 	d.Community = ""
 	w := &Worker{View: View{Device: d, Status: "Menunggu", DB: "RAM"}, stop: make(chan struct{})}
 	workers[d.ID] = w
@@ -264,7 +268,7 @@ func start(d Device) {
 		old := Sample{}
 		ready := false
 		for {
-			a, e := probe(d.Host, secret, d.Port, d.Prefix)
+			a, optical, e := readDevice(target)
 			mu.Lock()
 			if workers[d.ID] != w {
 				mu.Unlock()
@@ -278,6 +282,7 @@ func start(d Device) {
 				w.Events = events(old, a, w.Events)
 				old = a
 				w.Sample = a
+				w.Optical = optical
 				w.Status = "Online"
 				w.recent = append(w.recent, a)
 				if len(w.recent) > 3600/d.Interval+1 {
@@ -354,6 +359,8 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
+		Label  Label
+		Remove bool
 		Device
 		User, Pass, Tag, Digest, Current string
 	}
@@ -455,6 +462,18 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		graph(w, r)
 		mu.Lock()
 		return
+	case "/onu":
+		dev, ok := cfg.Devices[req.ID]
+		if !ok || !dev.OLT {
+			fail("OLT tidak tersedia", 404)
+			return
+		}
+		if err := saveLabel(dev, req.Label, req.Remove); err != nil {
+			fail(err.Error(), 400)
+			return
+		}
+		reply(true)
+		return
 	case "/save", "/test", "/delete":
 	default:
 		fail("Tidak ditemukan", 404)
@@ -470,6 +489,11 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	for k, v := range cfg.Devices {
 		m[k] = v
 	}
+	if exists && prev.OLT != d.OLT && path != "/delete" {
+		fail("Jenis perangkat tidak dapat diubah", 400)
+		return
+	}
+	d.Labels = prev.Labels
 	if path == "/delete" {
 		if !exists {
 			fail("Pilih router", 400)
@@ -477,6 +501,10 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		}
 		delete(m, d.ID)
 	} else {
+		if d.OLT && d.Interval != 0 && d.Interval < 60 {
+			fail("Interval OLT minimal 60 detik", 400)
+			return
+		}
 		if d.Interval == 0 {
 			d.Interval = 60
 		}
@@ -505,10 +533,14 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		}
 		if path == "/test" {
 			mu.Unlock()
-			a, e := probe(d.Host, d.Community, d.Port, d.Prefix)
+			a, optical, e := readDevice(d)
 			mu.Lock()
 			if e != nil {
-				fail("SNMP gagal. Periksa IP, community, UDP dan counter 64-bit.", 422)
+				fail("SNMP gagal. Periksa IP, community dan port UDP.", 422)
+				return
+			}
+			if d.OLT {
+				reply(map[string]any{"Model": a.Health.Model, "Interfaces": len(a.Ports), "ONUs": len(optical.Rows), "Note": optical.Note})
 				return
 			}
 			reply(len(a.Ports))

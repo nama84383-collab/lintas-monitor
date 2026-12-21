@@ -2,23 +2,27 @@ from pathlib import Path
 s=Path('index.html').read_text()
 s=s[:s.index('async function api')] + """
 $('demo').hidden=false
-let auth=false,ver='v3.1.0',prev=''
+let auth=false,ver='v3.2.0',prev=''
 function generate(d){
+if(d.OLT)return {...d,Community:'',Interval:60,Status:'Online',DB:'Simulasi',At:Date.now(),Health:{Identity:'POP Demo',Model:'V1600GS',Uptime:94324},Ports:['GPON0/1','GE0/1','GE0/2'].map((Name,i)=>({Name,Up:i<2,Valid:i<2,Rx:i?145:29,Tx:i?29:145})),Optical:{Total:4,Online:3,Rows:Array.from({length:4},(_,i)=>({Index:'1.'+(i+1),Description:'Rumah '+(i+1),Serial:'DEMO000'+i,Status:i===3?'Offline':'Online',RX:i===3?'':(-19.6-i)+' dBm',TX:i===3?'':'2.1 dBm'}))}}
+
 let list=Array.from({length:55},(_,i)=>({Name:i<50?'<'+d.Prefix+'solo-'+String(i+1).padStart(3,'0')+'>':['ether1-WAN','ether2-LAN','ether3','sfp1','bridge'][i-50],PPP:i<50,Up:i!=52,Valid:i!=52,Tx:i<50?16*Math.exp(-i*.12):55+i,Rx:i<50?3*Math.exp(-i*.1):80+i}))
 return {...d,Interval:d.Interval||60,Health:{Identity:d.Name,Model:'RB5009UG+S+',RouterOS:'7.x',CPU:24,Memory:36,Temperature:41.2,Uptime:1678901},Events:[{At:Date.now()-60100,Name:'<pppoe-solo-017>',Status:'Tersambung ulang'},{At:Date.now()-181000,Name:'ether3',Status:'Link down'}],Community:'',Ports:list,Status:'Online',DB:'Simulasi',At:Date.now()}
 }
 let simulated=[generate({ID:'demo',Name:'POP Colomadu',Host:'172.16.50.1',Port:161,Prefix:'pppoe-'})]
+simulated.push(generate({OLT:true,ID:'olt',Host:'192.168.1.8',Name:'GLOBAL GPON 1 PON',Port:161}))
 async function api(path,obj){
  if(path==='login'&&obj.User==='admin'&&obj.Pass==='admin'){auth=true;return false}
  if(!auth)throw Error('Demo menggunakan admin / admin')
  if(['version','check','apply','rollback'].includes(path)){
  if(path==='apply'||path==='rollback'){prev=ver;ver=obj.Tag;return {Simulation:true}}
- return {Version:ver,Previous:prev,Repo:'contoh/lintas-monitor',Arch:'arm64',Enabled:true,Latest:path==='check'?'v3.2.0':'',New:path==='check'&&ver==='v3.1.0',Note:'Simulasi GitHub · tanpa unduhan.'}
+ return {Version:ver,Previous:prev,Repo:'contoh/lintas-monitor',Arch:'arm64',Enabled:true,Latest:path==='check'?'v3.3.0':'',New:path==='check'&&ver==='v3.2.0',Note:'Simulasi GitHub · tanpa unduhan.'}
  }
  if(path==='password')throw Error('Password tidak dapat diganti pada demo.')
  if(path==='api')return [...simulated]
- if(path==='test')return 55
- if(path==='save'){let d=generate({...obj,ID:obj.ID||String(Date.now())});simulated=simulated.filter(v=>v.ID!==d.ID);simulated.push(d);return d.ID}
+ if(path==='onu'){let d=simulated.find(d=>d.ID===obj.ID);d.Labels??={};if(obj.Remove)delete d.Labels[obj.Label.Index];else d.Labels[obj.Label.Index]=obj.Label;return true}
+ if(path==='test')return obj.OLT?{Model:'V1600GS',Interfaces:3,ONUs:4}:55
+ if(path==='save'){let d=generate({...simulated.find(i=>i.ID===obj.ID),...obj,ID:obj.ID||String(Date.now())});simulated=simulated.filter(v=>v.ID!==d.ID);simulated.push(d);return d.ID}
  if(path==='delete'){simulated=simulated.filter(d=>d.ID!==obj.ID);return true}
  if(path==='logout')return true
  let q=new URLSearchParams(path.split('?')[1]),p=simulated.find(v=>v.ID===q.get('id')).Ports.find(p=>p.Name===q.get('n')),m=60*Number(q.get('h'))
@@ -26,4 +30,4 @@ async function api(path,obj){
  return !p?.Valid?[]:Array.from({length:m},(_,i)=>[Date.now()-(m-1-i)*60000,p.Rx*(1+.38*Math.sin(i*.63)+.5*Math.random()),p.Tx*(1+.2*Math.cos(i*.34)+.3*Math.sin(i*.18)+.35*Math.random())])
 }
 """ +s[s.index("$('login').onsubmit"):]
-Path('Lintas-V3.1-Demo.html').write_text(s)
+Path('Lintas-V3.2-Demo.html').write_text(s)

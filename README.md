@@ -1,6 +1,19 @@
 # Lintas Persada Monitor V3
 
-Dashboard Go untuk MikroTik, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.1-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+Dashboard Go untuk MikroTik dan OLT GLOBAL GPON, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.2-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+
+## OLT GPON · v3.2.0
+
+Pembaruan dari v3.1.0 menggunakan menu Pembaruan GitHub setelah rilis tersedia. Akun dan router lama tetap tersimpan. Cadangkan config.json secara privat sebelum upgrade. Jika kembali ke v3.1.0, versi lama tidak mengenali tipe OLT dan bisa menghilangkan nama ONU ketika konfigurasi ditulis ulang. Hindari mengedit konfigurasi dari versi lama.
+
+1. Buka OLT GPON → Tambah OLT. Isi nama, IPv4 privat manajemen, port UDP (umumnya 161), community SNMP v2c khusus baca dan interval 60 atau 300 detik. Batasi akses ke IP STB. Gunakan jaringan manajemen yang tepercaya karena SNMP v2c tidak terenkripsi.
+2. Tekan Uji SNMP. Keberhasilan membaca sysDescr tidak menjamin tabel interface dan ONU tersedia. Simpan OLT, lalu tunggu dua polling sukses. Lihat waktu data terakhir ketika status SNMP gagal.
+3. Klik port PON atau uplink di tabel interface. Nama port dari ifName atau ifDescr. Grafik RX dan TX memakai arah dari sisi OLT dan membutuhkan status aktif, sysUpTime serta counter IF-MIB 64-bit. Tanpa data andal, Mbps ditampilkan sebagai strip. Histori interface menggunakan MongoDB atau cache RAM yang sama dengan MikroTik.
+4. Untuk model dengan sysDescr memuat V1600G, monitor membaca tabel vendor V1600G. Kolom yang dicoba meliputi jumlah terdaftar dan online, indeks ONU, serial, deskripsi serta daya RX dan TX dalam format asli. Lihat https://mibs.observium.org/mib/V1600G/ . Nilai optik adalah pembacaan saat ini. Firmware GLOBAL perlu diverifikasi dengan membandingkan nilai ini dengan panel OLT.
+5. Status Online per ONU berasal dari tabel indeks online. Offline hanya disimpulkan bila jumlah indeks dan jumlah online konsisten dengan kedua total OLT. Data tidak lengkap diberi status Belum terbaca. Label Lokal berarti hanya ada catatan STB. Tidak ada pengukuran atau histori LOS dalam versi ini.
+6. Pilih Nama untuk mengisi nama lokal dan username PPPoE atau gunakan Nama lokal untuk mendaftarkan indeks manual, misalnya 1.12. Penyimpanan mengikuti ID OLT dan indeks PON.ONU pada config.json. Bila serial lama dan baru terisi serta berbeda, label SN berubah meminta verifikasi ulang. Pastikan indeks cocok setelah penggantian ONU. Melepas OLT akan menghapus label lokalnya. Tidak ada SNMP SET atau perubahan konfigurasi pada OLT.
+
+Pengujian menggunakan agen UDP simulasi. Belum ada validasi SNMP vendor pada OLT fisik.
 
 ## Perubahan v3.1.0
 
@@ -13,7 +26,7 @@ Dashboard Go untuk MikroTik, SNMP v2c dan histori MongoDB opsional. File Lintas-
 
 ## Mulai di V3
 
-- Untuk STB gunakan Lintas-V3.1.zip. Untuk repository gunakan Lintas-GitHub.zip. Jika mengunduh source langsung dari GitHub, jalankan bash build.sh dahulu pada komputer dengan Go, atau unduh lintas-arm64, lintas-armhf dan SHA256SUMS dari release untuk tag yang sama ke folder instalasi.
+- Untuk STB gunakan Lintas-V3.2.zip. Untuk repository gunakan Lintas-GitHub.zip. Jika mengunduh source langsung dari GitHub, jalankan bash build.sh dahulu pada komputer dengan Go, atau unduh lintas-arm64, lintas-armhf dan SHA256SUMS dari release untuk tag yang sama ke folder instalasi.
 - Pengguna V2 cukup memasang V3 sekali dari ZIP. Installer memakai kembali nama service lintas-v2, folder data, password, URI dan koleksi samples_v2. Cadangkan konfigurasi V2 terlebih dahulu di lokasi privat. Jangan unggah isi /var/lib/lintas-v2 atau /etc/lintas-v2.env. Pada V3 yang sudah berjalan, gunakan menu web untuk update aplikasi.
 - Rilis publik dari repo tepercaya menjadi sumber executable untuk STB. Hanya pemilik repo dan kolaborator tepercaya yang boleh menerbitkan rilis. Aktifkan autentikasi dua faktor dan proteksi tag. SHA-256 memeriksa kecocokan file dengan metadata GitHub, tanpa verifikasi tanda tangan pengembang yang terpisah.
 - Update dari browser mencakup dashboard dan backend Go yang dikompilasi bersama. Perubahan launcher, installer, dependensi OS dan unit systemd membutuhkan pemeliharaan manual. Pertahankan kompatibilitas file konfigurasi dan skema database agar rollback aplikasi tetap memungkinkan.
@@ -25,19 +38,19 @@ Buat repository publik kosong milik sendiri. Ekstrak Lintas-GitHub.zip, buka ter
     git init -b main
     git add .
     git status --short
-    git commit -m "Lintas Monitor v3.1.0"
+    git commit -m "Lintas Monitor v3.2.0"
     git remote add origin https://github.com/OWNER/REPO.git
     git push -u origin main
-    git tag v3.1.0
-    git push origin v3.1.0
+    git tag v3.2.0
+    git push origin v3.2.0
 
 Periksa tab Actions hingga pekerjaan build dan publish selesai. Rilis awal memiliki nomor sama dengan aplikasi di ZIP. Setelah aplikasi berubah, commit dan gunakan nomor baru yang lebih tinggi.
 
     git add .
     git commit -m "Perbarui monitor"
     git push
-    git tag v3.1.1
-    git push origin v3.1.1
+    git tag v3.2.1
+    git push origin v3.2.1
 
 Hanya tag stabil vX.Y.Z yang digunakan. Push ke main saja tidak memicu pemasangan. Jangan mengubah tag yang sudah dirilis. Jika workflow gagal, periksa izin GitHub Actions untuk pembuatan release. Nama aset wajib lintas-arm64 dan lintas-armhf. Administrator STB mengikuti repo publik tanpa token. GitHub API yang dibatasi dapat meminta Anda menunggu sebelum mengecek lagi.
 
@@ -59,14 +72,14 @@ Jika sedang memakai V1, simpan konfigurasi lama di tempat aman, kemudian hentika
 
 Kirim dari PowerShell di folder ZIP jika SSH root sudah tersedia.
 
-    scp Lintas-V3.1.zip root@IP_STB:/root/
+    scp Lintas-V3.2.zip root@IP_STB:/root/
 
 Di STB sebagai root jalankan
 
     cd /root
     apt update
     apt install -y unzip ca-certificates
-    unzip Lintas-V3.1.zip
+    unzip Lintas-V3.2.zip
     cd lintas-v3
     bash install.sh
 
