@@ -1,0 +1,102 @@
+# Lintas Persada Monitor V3
+
+Dashboard Go untuk MikroTik, SNMP v2c dan histori MongoDB opsional. File Lintas-V3-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+
+## Mulai di V3
+
+- Untuk STB gunakan Lintas-V3.zip. Untuk repository gunakan Lintas-GitHub.zip. Jika mengunduh source langsung dari GitHub, jalankan bash build.sh dahulu pada komputer dengan Go, atau unduh lintas-arm64, lintas-armhf dan SHA256SUMS dari release untuk tag yang sama ke folder instalasi.
+- Pengguna V2 cukup memasang V3 sekali dari ZIP. Installer memakai kembali nama service lintas-v2, folder data, password, URI dan koleksi samples_v2. Cadangkan konfigurasi V2 terlebih dahulu di lokasi privat. Jangan unggah isi /var/lib/lintas-v2 atau /etc/lintas-v2.env. Pada V3 yang sudah berjalan, gunakan menu web untuk update aplikasi.
+- Rilis publik dari repo tepercaya menjadi sumber executable untuk STB. Hanya pemilik repo dan kolaborator tepercaya yang boleh menerbitkan rilis. Aktifkan autentikasi dua faktor dan proteksi tag. SHA-256 memeriksa kecocokan file dengan metadata GitHub, tanpa verifikasi tanda tangan pengembang yang terpisah.
+- Update dari browser mencakup dashboard dan backend Go yang dikompilasi bersama. Perubahan launcher, installer, dependensi OS dan unit systemd membutuhkan pemeliharaan manual. Pertahankan kompatibilitas file konfigurasi dan skema database agar rollback aplikasi tetap memungkinkan.
+
+## Siapkan GitHub satu kali
+
+Buat repository publik kosong milik sendiri. Ekstrak Lintas-GitHub.zip, buka terminal di dalam folder lintas-v3 yang berisi go.mod. Ganti OWNER dan REPO dengan nama sebenarnya. Pastikan file tersembunyi .github/workflows/release.yml ikut terkirim. Gunakan Git yang sudah terautentikasi dan memiliki izin menulis workflow.
+
+    git init -b main
+    git add .
+    git status --short
+    git commit -m "Lintas Monitor v3.0.0"
+    git remote add origin https://github.com/OWNER/REPO.git
+    git push -u origin main
+    git tag v3.0.0
+    git push origin v3.0.0
+
+Periksa tab Actions hingga pekerjaan build dan publish selesai. Rilis awal memiliki nomor sama dengan aplikasi di ZIP. Setelah aplikasi berubah, commit dan gunakan nomor baru yang lebih tinggi.
+
+    git add .
+    git commit -m "Perbarui monitor"
+    git push
+    git tag v3.0.1
+    git push origin v3.0.1
+
+Hanya tag stabil vX.Y.Z yang digunakan. Push ke main saja tidak memicu pemasangan. Jangan mengubah tag yang sudah dirilis. Jika workflow gagal, periksa izin GitHub Actions untuk pembuatan release. Nama aset wajib lintas-arm64 dan lintas-armhf. Administrator STB mengikuti repo publik tanpa token. GitHub API yang dibatasi dapat meminta Anda menunggu sebelum mengecek lagi.
+
+## Hubungkan dan perbarui dari web
+
+Jika alamat repo belum diisi saat instalasi, dari folder paket di STB jalankan sebagai root
+
+    bash set-repo.sh OWNER/REPO
+
+Ini mengatur /etc/lintas-github.env dan merestart layanan. Jangan pakai alamat URL lengkap. Login kembali, klik Pembaruan GitHub → Cek versi → Pasang rilis → konfirmasi. Tunggu hingga halaman login muncul kembali. Paket diambil dari rilis stabil terbaru lewat HTTPS, sesuai arsitektur, maksimal 48 MiB. Periksa sumber repo sebelum menyetujui. Aplikasi tidak memperbarui diri tanpa konfirmasi.
+
+Peluncur dalam service non-root memeriksa versi dan respons HTTP proses baru sebelum menetapkan versi aktif. Jika pemeriksaan awal gagal, peluncur mencoba versi yang sebelumnya aktif. Ini tidak menguji koneksi SNMP atau MongoDB. Menu Kembali menukar versi aktif dan satu versi cadangan. Konfigurasi dan database tidak dipulihkan dari snapshot. Riwayat RAM hilang setelah restart. Data versi disimpan di StateDirectory. Jangan hapus file build-* saat digunakan. Siapkan ruang kosong setidaknya 60 MiB dan pastikan partisi /var/lib mengizinkan eksekusi oleh service. Bila pemasangan gagal, periksa journalctl -u lintas-v2 dan status versi setelah login ulang.
+
+## Instalasi Armbian
+
+Gunakan STB arm64 atau armhf ARMv7 dengan systemd. Pastikan IP_STB adalah alamat STB saat ini melalui ip -br addr. Hindari konflik dengan alamat DHCP PC. Reservasi DHCP disarankan. Port lokal 8088 harus tersedia.
+
+Jika sedang memakai V1, simpan konfigurasi lama di tempat aman, kemudian hentikan dengan systemctl disable --now lintas-monitor hanya ketika siap beralih. V3 tidak mengimpor konfigurasi atau histori V1. Tambahkan kembali router lewat browser. Koleksi lama tetap mengikuti TTL aslinya. Untuk kembali ke V1 hentikan V3 dengan systemctl disable --now lintas-v2 lalu systemctl enable --now lintas-monitor.
+
+Kirim dari PowerShell di folder ZIP jika SSH root sudah tersedia.
+
+    scp Lintas-V3.zip root@IP_STB:/root/
+
+Di STB sebagai root jalankan
+
+    cd /root
+    apt update
+    apt install -y unzip ca-certificates
+    unzip Lintas-V3.zip
+    cd lintas-v3
+    bash install.sh
+
+Masukkan nama repo GitHub publik OWNER/REPO, atau tekan Enter untuk melewati. Masukkan URI lengkap MongoDB saat diminta. Tekan Enter untuk memakai RAM saja. Installer tidak meminta password router. Saat dipasang ulang file env lama tetap digunakan.
+
+## Buka panel
+
+Di terminal PC jalankan dan biarkan terbuka
+
+    ssh -N -L 8088:127.0.0.1:8088 root@IP_STB
+
+Akun SSH lain yang mendukung forwarding juga bisa dipakai. Buka http://127.0.0.1:8088 di browser PC. Panel memakai loopback di STB. Hindari meneruskan port HTTP ke internet. Untuk instalasi baru, segera login pertama dengan username admin dan password admin. Buat password baru minimal 12 karakter, maksimal 72 byte. Hanya satu sesi aktif, berlaku 8 jam dan hilang saat layanan restart. Konfigurasi router tetap tersimpan.
+
+## Daftarkan MikroTik
+
+1. Di WinBox buka IP → SNMP. Tinjau akses community lama, batasi akses public sesuai kebutuhan. Buat community unik dengan Addresses IP_STB/32, Read Access aktif dan Write Access mati. Aktifkan SNMP. Pastikan firewall mengizinkan UDP 161 hanya dari alamat pengelola yang diperlukan. Pakai LAN manajemen terisolasi atau VPN, karena v2c tidak terenkripsi. Form web hanya mendaftarkan router ke monitor dan tidak mengubah RouterOS.
+2. Pilih Tambah MikroTik. Isi nama, IPv4 privat (10.x, 172.16–31.x atau 192.168.x), port UDP, community dan awalan nama interface PPPoE. Default pppoe- cocok untuk <pppoe-budi>. Tekan Uji SNMP lalu Simpan router. Saat edit kosongkan community untuk mempertahankannya jika alamat dan port sama. Uji membaca ulang tabel tanpa menyimpan.
+3. Tunggu dua polling sukses berjarak 60 detik. Panel diperbarui setiap menit. Pilih router, klik baris PPPoE atau Interface untuk grafik. Tab Interface memuat interface nonpelanggan termasuk Ethernet, SFP, VLAN dan bridge yang mendukung counter 64-bit. Hindari menjumlahkan bridge dan port fisik karena trafik dapat terhitung ganda.
+4. Pada interface umum RX/TX dari sudut pandang router. Pada PPPoE unduh pelanggan = TX router, unggah = RX. Hanya sesi yang terlihat di SNMP terdaftar. Nama tanpa kurung berawalan pppoe-out dianggap uplink. Data per pelanggan bergantung pada awalan nama. Peringkat memakai total dua arah dari sampel valid. Nilai Mbps adalah rata-rata interval, bukan angka billing. Counter reset dan pergantian indeks menimbulkan celah, reconnect di antara polling dapat luput.
+5. Pilih Router SNMP untuk melihat, mengedit dan menghapus target. Hapus hanya melepas target monitor. Identitas grafik memakai ID router dan ifName lengkap. Gunakan entri baru untuk perangkat pengganti agar histori tidak bercampur. Nama atau IP MikroTik yang berubah dapat diedit pada entri yang sama.
+
+## Database dan konfigurasi
+
+Untuk STB S905X gunakan server MongoDB kompatibel terpisah atau Atlas. Gunakan akun readWrite khusus lintas_monitor, batasi akses jaringan ke sumber koneksi STB dan gunakan TLS. Jangan bagikan URI. Ganti password database yang pernah dikirim lewat chat. Gunakan URI driver dari penyedia, sertakan authSource yang benar. Encode karakter khusus pada username dan password.
+
+    nano /etc/lintas-v2.env
+
+Isi baris berikut dengan URI asli, atau biarkan kosong untuk RAM.
+
+    MONGO_URI='mongodb+srv://USER:PASSWORD@HOST/lintas_monitor?authSource=admin'
+
+    systemctl restart lintas-v2
+    systemctl status lintas-v2
+    journalctl -u lintas-v2 -n 50 --no-pager
+
+MongoDB menyimpan sekitar 43.200 snapshot per router per 30 hari di lintas_monitor.samples_v2. Indeks TTL 30 hari menghapus histori lama secara berkala. Pilihan grafik 1 jam, 6 jam, 24 jam dan 7 hari. Jika URI kosong, grafis mengambil hingga 61 sampel dari RAM. Saat kueri MongoDB gagal, grafik juga beralih ke RAM. RAM hilang setelah restart atau pengeditan router. Sampel yang gagal ditulis tidak dikirim ulang. Status MongoDB gagal perlu dicek melalui URI, izin indeks, DNS, daftar IP dan TLS.
+
+Unit systemd memakai DynamicUser. /var/lib/lintas-v2/config.json menyimpan hash bcrypt admin dan community dalam teks biasa dengan hak akses terbatas. File /etc/lintas-v2.env hanya untuk root. Lindungi kedua file dan cadangannya. Tidak ada kredensial MongoDB pribadi dalam paket.
+
+## Pengujian dan build
+
+Gunakan Go 1.24.6 atau lebih baru di Linux, lalu bash build.sh untuk uji dan kompilasi ulang. LP_TEST=1 go test -buildvcs=false -v . memerlukan MongoDB lokal khusus uji pada port 27977. Uji membuat dan menghapus koleksi sementara di lp_test. python3 demo.py membuat ulang demo. Pengujian pengembangan menggunakan simulasi SNMP UDP, MongoDB 7 dan browser Chromium. Installer systemd, binary ARM, akses Atlas, rilis GitHub publik dan router fisik belum diuji pada perangkat pengguna.

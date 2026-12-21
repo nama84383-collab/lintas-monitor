@@ -1,0 +1,27 @@
+[Unit]
+Description=Lintas Persada Traffic Monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/lintas-v2.env
+EnvironmentFile=-/etc/lintas-github.env
+ExecStart=/usr/local/bin/lintas-v2 supervise
+Restart=on-failure
+RestartSec=10
+DynamicUser=yes
+StateDirectory=lintas-v2
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/lintas-v2
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+Environment=GOMEMLIMIT=96MiB
+Environment=GOMAXPROCS=2
+
+[Install]
+WantedBy=multi-user.target

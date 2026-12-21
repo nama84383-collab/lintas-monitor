@@ -1,0 +1,16 @@
+.env
+*.env
+.env.*
+config.json*
+versions.json*
+pending.json*
+build-*
+lintas-arm64
+lintas-armhf
+lintas-amd64
+monitor
+SHA256SUMS
+*.log
+*.zip
+*.pem
+*.key

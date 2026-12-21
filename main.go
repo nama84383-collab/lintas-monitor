@@ -1,0 +1,517 @@
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	s "github.com/gosnmp/gosnmp"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"golang.org/x/crypto/bcrypt"
+	"log"
+	"net/http"
+	"net/netip"
+	"os"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+//go:embed index.html
+var page []byte
+
+type Port struct {
+	Name           string
+	PPP, Up, Valid bool
+	Rx, Tx         float64
+	idx            string
+	in, out        uint64
+}
+type Sample struct {
+	At     time.Time
+	Ports  []Port
+	uptime uint64
+}
+
+var history *mongo.Collection
+var bg = context.Background()
+
+func tick(g *s.GoSNMP) (uint64, error) {
+	p, e := g.Get([]string{".1.3.6.1.2.1.1.3.0"})
+	if e != nil || len(p.Variables) != 1 || p.Variables[0].Type != s.TimeTicks {
+		return 0, fmt.Errorf("uptime")
+	}
+	return s.ToBigInt(p.Variables[0].Value).Uint64(), nil
+}
+func poll(host, community string, port uint16, prefix string) (Sample, error) {
+	ctx, cancel := context.WithTimeout(bg, 35*time.Second)
+	defer cancel()
+	g := &s.GoSNMP{Target: host, Port: port, Community: community, Version: s.Version2c, Timeout: 2 * time.Second, Retries: 1, MaxRepetitions: 16, Context: ctx}
+	a := Sample{}
+	if e := g.Connect(); e != nil {
+		return a, e
+	}
+	defer g.Conn.Close()
+	u, e := tick(g)
+	if e != nil {
+		return a, e
+	}
+	const x = ".1.3.6.1.2.1.31.1.1.1."
+	const b = ".1.3.6.1.2.1.2.2.1."
+	tables := []map[string]string{}
+	vals := []map[string]uint64{}
+	for _, oid := range []string{x + "1", b + "3", b + "8", x + "6", x + "10", x + "1"} {
+		t := map[string]string{}
+		v := map[string]uint64{}
+		e = g.BulkWalk(oid, func(p s.SnmpPDU) error {
+			id := strings.TrimPrefix(p.Name, oid+".")
+			if data, ok := p.Value.([]byte); ok {
+				t[id] = string(data)
+			} else if p.Type == s.Counter64 || p.Type == s.Integer {
+				v[id] = s.ToBigInt(p.Value).Uint64()
+			}
+			return nil
+		})
+		if e != nil {
+			return a, e
+		}
+		tables = append(tables, t)
+		vals = append(vals, v)
+	}
+	a.uptime, e = tick(g)
+	if e != nil || a.uptime < u {
+		return a, fmt.Errorf("uptime berubah")
+	}
+	a.At = time.Now().UTC()
+	seen := map[string]bool{}
+	for id, n := range tables[0] {
+		if tables[5][id] != n || n == "" {
+			continue
+		}
+
+		if prefix == "" {
+			prefix = "pppoe-"
+		}
+		plain := strings.ToLower(strings.TrimPrefix(n, "<"))
+		ppp := strings.HasPrefix(plain, strings.ToLower(prefix)) && !strings.HasPrefix(strings.ToLower(n), "pppoe-out")
+		if !ppp && vals[1][id] == 0 {
+			continue
+		}
+		in, ok := vals[3][id]
+		out, ok2 := vals[4][id]
+		st, ok3 := vals[2][id]
+		if (!ok || !ok2) && ok3 && st != 1 {
+			in = 0
+			out = 0
+		} else if !ok || !ok2 || !ok3 || seen[n] {
+			return a, fmt.Errorf("tabel tidak lengkap")
+		}
+		seen[n] = true
+		a.Ports = append(a.Ports, Port{Name: n, PPP: ppp, Up: st == 1, idx: id, in: in, out: out})
+	}
+	if len(a.Ports) == 0 {
+		return a, fmt.Errorf("kosong")
+	}
+	sort.Slice(a.Ports, func(i, j int) bool { return a.Ports[i].Name < a.Ports[j].Name })
+	return a, nil
+}
+func rates(a *Sample, old Sample) {
+	dt := a.At.Sub(old.At).Seconds()
+	if dt <= 0 || dt > 100 || a.uptime <= old.uptime {
+		return
+	}
+	prior := map[string]Port{}
+	for _, p := range old.Ports {
+		prior[p.Name] = p
+	}
+	for i, p := range a.Ports {
+		q, ok := prior[p.Name]
+		if !ok || !p.Up || !q.Up || q.idx != p.idx || p.in < q.in || p.out < q.out {
+			continue
+		}
+		p.Rx = float64(p.in-q.in) * 8 / dt / 1e6
+		p.Tx = float64(p.out-q.out) * 8 / dt / 1e6
+		p.Valid = true
+		a.Ports[i] = p
+	}
+}
+func save(id string, a Sample) error {
+	ctx, cancel := context.WithTimeout(bg, 8*time.Second)
+	defer cancel()
+	_, e := history.InsertOne(ctx, bson.M{"router": id, "at": a.At, "ports": a.Ports})
+	return e
+}
+func setup() error {
+	ctx, cancel := context.WithTimeout(bg, 8*time.Second)
+	defer cancel()
+	_, e := history.Indexes().CreateOne(ctx, mongo.IndexModel{Keys: bson.D{{Key: "at", Value: 1}}, Options: options.Index().SetExpireAfterSeconds(30 * 86400)})
+	return e
+}
+func graph(w http.ResponseWriter, r *http.Request) {
+	h := map[string]int{"1": 1, "6": 6, "24": 24, "168": 168}[r.URL.Query().Get("h")]
+	name := r.URL.Query().Get("n")
+	if h == 0 || name == "" {
+		http.Error(w, "Parameter", 400)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
+	defer cancel()
+	id := r.URL.Query().Get("id")
+	if history == nil {
+		memoryGraph(w, id, name, h)
+		return
+	}
+	f := bson.M{"router": id, "at": bson.M{"$gte": time.Now().Add(-time.Duration(h) * time.Hour)}, "ports.name": name}
+	opt := options.Find().SetSort(bson.D{{Key: "at", Value: 1}}).SetProjection(bson.M{"at": 1, "ports.$": 1, "_id": 0}).SetLimit(10100)
+	cur, e := history.Find(ctx, f, opt)
+	if e != nil {
+		memoryGraph(w, id, name, h)
+		return
+	}
+	defer cur.Close(ctx)
+	points := [][3]float64{}
+	for cur.Next(ctx) {
+		var a Sample
+		if cur.Decode(&a) != nil {
+			http.Error(w, "Format", 500)
+			return
+		}
+		if len(a.Ports) > 0 && a.Ports[0].Valid {
+			p := a.Ports[0]
+			points = append(points, [3]float64{float64(a.At.UnixMilli()), p.Rx, p.Tx})
+		}
+	}
+	if cur.Err() != nil {
+		memoryGraph(w, id, name, h)
+		return
+	}
+	json.NewEncoder(w).Encode(points)
+}
+
+type Device struct {
+	ID, Name, Host, Prefix, Community string
+	Port                              uint16
+}
+type Config struct {
+	Hash    string
+	Devices map[string]Device
+}
+type View struct {
+	Device
+	Sample
+	Status, DB string
+}
+type Worker struct {
+	View
+	stop   chan struct{}
+	recent []Sample
+}
+
+var cfg = Config{Devices: map[string]Device{}}
+var workers = map[string]*Worker{}
+var mu sync.Mutex
+var session string
+var until, next time.Time
+var filename = "config.json"
+var probe = poll
+
+func key() string { var b [24]byte; rand.Read(b[:]); return fmt.Sprintf("%x", b) }
+func persist(c Config) error {
+	b, e := json.Marshal(c)
+	if e != nil {
+		return e
+	}
+	if e = os.WriteFile(filename+".new", b, 0600); e != nil {
+		return e
+	}
+	if e = os.Rename(filename+".new", filename); e == nil {
+		cfg = c
+	}
+	return e
+}
+func start(d Device) {
+	secret := d.Community
+	d.Community = ""
+	w := &Worker{View: View{Device: d, Status: "Menunggu", DB: "RAM"}, stop: make(chan struct{})}
+	workers[d.ID] = w
+	go func() {
+		t := time.NewTicker(time.Minute)
+		defer t.Stop()
+		old := Sample{}
+		ready := false
+		for {
+			a, e := probe(d.Host, secret, d.Port, d.Prefix)
+			mu.Lock()
+			if workers[d.ID] != w {
+				mu.Unlock()
+				return
+			}
+			if e != nil {
+				old = Sample{}
+				w.Status = "SNMP gagal"
+			} else {
+				rates(&a, old)
+				old = a
+				w.Sample = a
+				w.Status = "Online"
+				w.recent = append(w.recent, a)
+				if len(w.recent) > 61 {
+					w.recent = w.recent[1:]
+				}
+			}
+			mu.Unlock()
+			if history != nil {
+				if !ready {
+					ready = setup() == nil
+				}
+				if ready && e == nil {
+					ready = save(d.ID, a) == nil
+				}
+				mu.Lock()
+				if ready {
+					w.DB = "MongoDB"
+				} else {
+					w.DB = "MongoDB gagal · RAM"
+				}
+				mu.Unlock()
+			}
+			select {
+			case <-w.stop:
+				return
+			case <-t.C:
+			}
+		}
+	}()
+}
+func memoryGraph(w http.ResponseWriter, id, name string, h int) {
+	mu.Lock()
+	defer mu.Unlock()
+	w.Header().Set("X-Storage", "RAM")
+	points := [][3]float64{}
+	if worker := workers[id]; worker != nil {
+		for _, a := range worker.recent {
+			if time.Since(a.At) > time.Duration(h)*time.Hour {
+				continue
+			}
+			for _, p := range a.Ports {
+				if p.Name == name && p.Valid {
+					points = append(points, [3]float64{float64(a.At.UnixMilli()), p.Rx, p.Tx})
+				}
+			}
+		}
+	}
+	json.NewEncoder(w).Encode(points)
+}
+func handler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	path := r.URL.Path
+	if path == "/healthz" {
+		w.Header().Set("X-Process", os.Getenv("LP_NONCE"))
+		w.Header().Set("X-Version", version)
+		w.WriteHeader(204)
+		return
+	}
+	if path == "/" {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(page)
+		return
+	}
+	fail := func(s string, c int) { http.Error(w, s, c) }
+	if r.Header.Get("X-Lintas") != "1" {
+		fail("Login", 401)
+		return
+	}
+	var req struct {
+		Device
+		User, Pass, Tag, Digest string
+	}
+	if r.Method == "POST" {
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req) != nil {
+			fail("Data tidak valid", 400)
+			return
+		}
+	} else if r.Method != "GET" || (path != "/api" && path != "/history") {
+		fail("Metode", 405)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	reply := func(a any) { json.NewEncoder(w).Encode(a) }
+	mu.Lock()
+	defer mu.Unlock()
+	if path == "/login" {
+		if time.Now().Before(next) {
+			fail("Coba lagi dalam 2 detik", 429)
+			return
+		}
+		ok := req.User == "admin" && ((cfg.Hash == "" && req.Pass == "admin") || (cfg.Hash != "" && bcrypt.CompareHashAndPassword([]byte(cfg.Hash), []byte(req.Pass)) == nil))
+		if !ok {
+			next = time.Now().Add(2 * time.Second)
+			fail("Login salah", 401)
+			return
+		}
+		session = key()
+		until = time.Now().Add(8 * time.Hour)
+		http.SetCookie(w, &http.Cookie{Name: "lp2", Value: session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		reply(cfg.Hash == "")
+		return
+	}
+	c, e := r.Cookie("lp2")
+	if e != nil || session == "" || c.Value != session || time.Now().After(until) {
+		fail("Silakan login", 401)
+		return
+	}
+	if path == "/logout" {
+		session = ""
+		reply(true)
+		return
+	}
+	if path == "/password" {
+		if len(req.Pass) < 12 || len(req.Pass) > 72 {
+			fail("Gunakan 12–72 byte", 400)
+			return
+		}
+		b, e := bcrypt.GenerateFromPassword([]byte(req.Pass), 10)
+		if e != nil || persist(Config{string(b), cfg.Devices}) != nil {
+			fail("Gagal menyimpan password", 500)
+			return
+		}
+		reply(true)
+		return
+	}
+	if cfg.Hash == "" {
+		fail("Ganti password", 403)
+		return
+	}
+	switch path {
+	case "/version", "/check", "/apply", "/rollback":
+		mu.Unlock()
+		update(w, r, req.Tag, req.Digest)
+		mu.Lock()
+		return
+	case "/api":
+		list := []View{}
+		for _, v := range workers {
+			list = append(list, v.View)
+		}
+		sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
+		mu.Unlock()
+		reply(list)
+		mu.Lock()
+		return
+	case "/history":
+		if workers[r.URL.Query().Get("id")] == nil {
+			fail("Router tidak tersedia", 404)
+			return
+		}
+		mu.Unlock()
+		graph(w, r)
+		mu.Lock()
+		return
+	case "/save", "/test", "/delete":
+	default:
+		fail("Tidak ditemukan", 404)
+		return
+	}
+	d := req.Device
+	prev, exists := cfg.Devices[d.ID]
+	if d.ID != "" && !exists {
+		fail("Router tidak ditemukan", 404)
+		return
+	}
+	m := map[string]Device{}
+	for k, v := range cfg.Devices {
+		m[k] = v
+	}
+	if path == "/delete" {
+		if !exists {
+			fail("Pilih router", 400)
+			return
+		}
+		delete(m, d.ID)
+	} else {
+		d.Name = strings.TrimSpace(d.Name)
+		d.Host = strings.TrimSpace(d.Host)
+		ip, e := netip.ParseAddr(d.Host)
+		if e != nil || !ip.Is4() || !ip.IsPrivate() || d.Port == 0 || d.Name == "" || len(d.Name) > 80 {
+			fail("Isi nama, IPv4 privat dan port 1–65535", 400)
+			return
+		}
+		if d.Community == "" && d.Host == prev.Host && d.Port == prev.Port {
+			d.Community = prev.Community
+		}
+		if d.Community == "" || len(d.Community) > 128 {
+			fail("Isi community untuk alamat ini", 400)
+			return
+		}
+		if d.Prefix == "" {
+			d.Prefix = "pppoe-"
+		}
+		if path == "/test" {
+			mu.Unlock()
+			a, e := probe(d.Host, d.Community, d.Port, d.Prefix)
+			mu.Lock()
+			if e != nil {
+				fail("SNMP gagal. Periksa IP, community, UDP dan counter 64-bit.", 422)
+				return
+			}
+			reply(len(a.Ports))
+			return
+		}
+		for id, v := range m {
+			if id != d.ID && v.Host == d.Host && v.Port == d.Port {
+				fail("IP dan port sudah terdaftar", 409)
+				return
+			}
+		}
+		if d.ID == "" {
+			d.ID = key()
+		}
+		m[d.ID] = d
+	}
+	if persist(Config{cfg.Hash, m}) != nil {
+		fail("Konfigurasi gagal disimpan", 500)
+		return
+	}
+	if exists {
+		close(workers[d.ID].stop)
+		delete(workers, d.ID)
+	}
+	if path != "/delete" {
+		start(d)
+	}
+	reply(d.ID)
+}
+func main() {
+	if len(os.Args) == 2 && os.Args[1] == "supervise" {
+		supervise()
+		return
+	}
+	if uri := os.Getenv("MONGO_URI"); uri != "" {
+		client, e := mongo.Connect(options.Client().ApplyURI(uri).SetServerSelectionTimeout(4 * time.Second).SetMaxPoolSize(5))
+		if e != nil {
+			log.Fatal("Periksa MONGO_URI")
+		}
+		history = client.Database("lintas_monitor").Collection("samples_v2")
+	}
+	b, e := os.ReadFile(filename)
+	if e == nil {
+		if json.Unmarshal(b, &cfg) != nil || cfg.Hash == "" {
+			log.Fatal("Konfigurasi rusak")
+		}
+	} else if !os.IsNotExist(e) {
+		log.Fatal(e)
+	}
+	mu.Lock()
+	for _, d := range cfg.Devices {
+		start(d)
+	}
+	mu.Unlock()
+	server := http.Server{Addr: "127.0.0.1:8088", Handler: http.HandlerFunc(handler), ReadTimeout: 5 * time.Second, WriteTimeout: 55 * time.Second, IdleTimeout: 45 * time.Second}
+	log.Fatal(server.ListenAndServe())
+}
