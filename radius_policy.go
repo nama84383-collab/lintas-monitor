@@ -54,6 +54,9 @@ func applyPolicy(ctx context.Context, db *sql.DB, t targetConfig, a Account, now
 		return noAccess
 	}
 	want := a.Paid == "" && !now.Before(due.AddDate(0, 0, 1+t.GraceDays))
+	return setAccess(ctx, db, t, a, want)
+}
+func setAccess(ctx context.Context, db *sql.DB, t targetConfig, a Account, want bool) error {
 	tx, e := db.BeginTx(ctx, nil)
 	if e != nil {
 		return e
@@ -86,7 +89,7 @@ func applyPolicy(ctx context.Context, db *sql.DB, t targetConfig, a Account, now
 		var count int
 		var ip string
 		e = tx.QueryRowContext(ctx, `SELECT count(*),coalesce(max(radacctid),0),coalesce(max(host(nasipaddress)),'') FROM radacct WHERE username=$1 AND acctstoptime IS NULL AND coalesce(acctupdatetime,acctstarttime)>now()-interval '10 minutes'`, a.Username).Scan(&count, &pending, &ip)
-		if e != nil || count > 1 || count == 1 && t.CoA[ip] == 0 {
+		if e != nil || count > 1 || count == 1 && a.Offer.POP != "" && ip != targets[a.Offer.POP].NAS || count == 1 && t.CoA[ip] == 0 {
 			return noAccess
 		}
 		res, e := tx.ExecContext(ctx, "UPDATE radusergroup SET groupname=$1 WHERE username=$2 AND groupname=$3", next, a.Username, profile)

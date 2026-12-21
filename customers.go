@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,9 +16,11 @@ import (
 )
 
 type Offer struct {
-	ID, Name, Profile, Mode, Router string
-	Price                           int64
-	Disabled                        bool
+	POP, Pool                                                                                                  string
+	Up, Down, BurstUp, BurstDown, ThresholdUp, ThresholdDown, SecondsUp, SecondsDown, Priority, MinUp, MinDown int
+	ID, Name, Profile, Mode, Router                                                                            string
+	Price                                                                                                      int64
+	Disabled                                                                                                   bool
 }
 type Subscriber struct {
 	ID, Name, Phone, Email, Address, Username, IP, PlanID, Due, POP, OLT, PON, ODP, Port, Serial, Sales, Note string
@@ -25,6 +28,7 @@ type Subscriber struct {
 	Consent                                                                                                   bool
 }
 type Account struct {
+	Isolated bool
 	Subscriber
 	Offer                                   Offer
 	Status, Invoice, Paid, Created, Updated string
@@ -101,6 +105,10 @@ func customerAPI(w http.ResponseWriter, r *http.Request, q Order, sales string) 
 		q.Customer.Sales = sales
 		q.Customer.Commission = 0
 	}
+	if q.Action == "monitor" {
+		json.NewEncoder(w).Encode(monitor(b))
+		return
+	}
 	if q.Action != "list" {
 		if e = b.apply(q); e != nil {
 			http.Error(w, e.Error(), 400)
@@ -120,19 +128,44 @@ func customerAPI(w http.ResponseWriter, r *http.Request, q Order, sales string) 
 		}
 		b.Accounts = own
 	}
-	json.NewEncoder(w).Encode(b)
+	pops := map[string]POP{}
+	if sales == "" {
+		for id, t := range targets {
+			if t.NAS != "" {
+				pops[id] = t.POP
+			}
+		}
+	}
+	json.NewEncoder(w).Encode(struct {
+		Book
+		POPs map[string]POP
+	}{b, pops})
 }
 func (b *Book) apply(q Order) error {
 	if q.Action == "offer" {
 		o := q.Offer
 		o.Name = strings.TrimSpace(o.Name)
 		o.Profile = strings.TrimSpace(o.Profile)
+		if o.POP != "" {
+			if e := o.prepare(); e != nil {
+				return e
+			}
+		} else {
+			o.Pool = ""
+		}
 		if o.Name == "" || len(o.Name) > 80 || o.Profile == "" || len(o.Profile) > 64 || strings.ContainsAny(o.Profile, "\r\n\x00") || o.Price <= 0 || o.Price > 1000000000 || (o.Mode != "lokal" && o.Mode != "radius") || o.Router == "" {
 			return errors.New("Lengkapi paket, harga, server dan profil")
 		}
 		for _, v := range b.Offers {
 			if strings.EqualFold(v.Name, o.Name) {
 				return errors.New("Nama paket sudah ada")
+			}
+		}
+		if o.POP != "" {
+			ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+			defer cancel()
+			if e := o.syncPlan(ctx); e != nil {
+				return e
 			}
 		}
 		o.ID = key()
@@ -167,6 +200,15 @@ func (b *Book) apply(q Order) error {
 	}
 	now := time.Now().In(wib).Format(time.RFC3339)
 	switch q.Action {
+	case "isolate", "restore":
+		if i < 0 {
+			return badPOP
+		}
+		want := q.Action == "isolate"
+		if e := changeAccess(a, want); e != nil {
+			return e
+		}
+		a.Isolated = want
 	case "draft", "submit", "activate", "invoice":
 		if a.Status == "Terdaftar" || a.Status == "Diperiksa" {
 			return errors.New("Data aktivasi terkunci")
@@ -209,6 +251,20 @@ func (b *Book) apply(q Order) error {
 		}
 		if (q.Action != "draft" || c.PlanID != "") && o.ID == "" {
 			return errors.New("Pilih paket aktif")
+		}
+		if o.POP != "" {
+			c.POP = o.POP
+			if c.Username == "" {
+				c.Username = "lp" + c.Phone
+			}
+			if c.IP != "" {
+				ip, _ := netip.ParseAddr(c.IP)
+				t := targets[o.POP]
+				x, y, ok := bounds(t.Ranges)
+				if !ok || !ip.Less(x) && !y.Less(ip) || c.IP == t.Gateway || c.IP == t.NAS || c.IP == "172.16.50.6" {
+					return errors.New("Gunakan IP statis di luar pool, gateway, NAS dan STB")
+				}
+			}
 		}
 		if c.Commission < 0 || c.Commission > o.Price {
 			return errors.New("Komisi melebihi harga paket")

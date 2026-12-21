@@ -1,17 +1,19 @@
 <dialog id="desk">
 <div class="row"><div><small>LINTAS PERSADA　 /　 BILLING</small><h2 id="deskTitle">Pelanggan</h2></div><div class="group"><button id="deskBack">Kembali</button><button id="deskExit">Tutup</button></div></div>
 <div id="deskList">
-<div class="row"><input type="search" id="deskFilter" placeholder="Nama, nomor, PPPoE, ONU…" aria-label="Cari pelanggan"><div class="group"><button id="deskPlans">Kelola paket</button><button id="deskNew" class="primary">＋ Tambah Cepat</button></div></div>
+<div class="row"><input type="search" id="deskFilter" placeholder="Nama, nomor, PPPoE, ONU…" aria-label="Cari pelanggan"><div class="group"><button id="deskMonitor">Pantau sesi</button><button id="deskPlans">Kelola paket</button><button id="deskNew" class="primary">＋ Tambah Cepat</button></div></div>
 <p id="deskCount"></p><div id="deskRows"></div>
 </div>
 <div id="deskCatalog" hidden>
 <form id="offerForm"><div class="deskGrid">
 <label>Nama paket<input name="Name" required maxlength="80" placeholder="Rumah 20 Mbps"></label>
 <label>Harga per bulan (Rp)<input name="Price" required type="number" min="1" max="1000000000" placeholder="150000"></label>
-<label>Autentikasi<select name="Mode"><option value="lokal">MikroTik lokal</option><option value="radius">FreeRADIUS</option></select></label>
+<label>POP dan NAS<select name="POP"></select></label><label>Autentikasi<select name="Mode"><option value="lokal">MikroTik lokal</option><option value="radius">FreeRADIUS</option></select></label>
 <label>Kode server<input name="Router" maxlength="50" required placeholder="pop1"></label>
 <label>Profil atau grup<input name="Profile" required maxlength="64" placeholder="rumah20"></label></div>
-<small>Gunakan kode server LP_TARGETS di STB. Profil atau grup harus sudah tersedia sebelum aktivasi.</small>
+<small id="popNote"></small><div id="speeds" hidden><div class="deskGrid">
+<label>Mbps download<input name="Down" type="number" min="1" max="100000" value="20"></label><label>Mbps upload<input name="Up" type="number" min="1" max="100000" value="10"></label><label>Burst Mbps download<input name="BurstDown" type="number" min="0" max="100000" value="0"></label><label>Burst Mbps upload<input name="BurstUp" type="number" min="0" max="100000" value="0"></label><label>Ambang Mbps download<input name="ThresholdDown" type="number" min="0" max="100000" value="0"></label><label>Ambang Mbps upload<input name="ThresholdUp" type="number" min="0" max="100000" value="0"></label><label>Durasi burst (detik) download<input name="SecondsDown" type="number" min="0" max="3600" value="0"></label><label>Durasi burst (detik) upload<input name="SecondsUp" type="number" min="0" max="3600" value="0"></label><label>Minimum Mbps download<input name="MinDown" type="number" min="0" max="100000" value="0"></label><label>Minimum Mbps upload<input name="MinUp" type="number" min="0" max="100000" value="0"></label><label>Prioritas (1 tertinggi)<input name="Priority" type="number" min="1" max="8" value="8"></label></div>
+<small>Gunakan 0 untuk menonaktifkan burst. Saat paket disimpan, pool dan profil dibuat di MikroTik.</small></div>
 <button class="primary">Simpan paket</button></form><div id="deskOffers"></div></div>
 <form id="deskForm" hidden autocomplete="off">
 <small>01　 /　 IDENTITAS PELANGGAN</small>
@@ -24,7 +26,7 @@
 <label class="group"><input type="checkbox" name="Consent" style="width:auto">Pelanggan setuju menerima pesan WhatsApp</label>
 <small>02　 /　 LANGGANAN</small>
 <div class="deskGrid">
-<label>Paket internet<select name="PlanID"></select></label>
+<label>POP<select id="selectPop"></select></label><label>Paket internet<select name="PlanID"></select></label>
 <label>Jatuh tempo pertama<input type="date" name="Due"></label>
 <label>Username PPPoE<input name="Username" maxlength="63" autocapitalize="none"></label>
 <label>IP statis (opsional)<input name="IP" maxlength="15"></label>
@@ -32,7 +34,7 @@
 <div id="deskSummary"></div>
 <details><summary>Jaringan, sales dan catatan</summary>
 <div class="deskGrid">
-<label>POP<input name="POP" maxlength="48"></label>
+<label>Kode POP<input name="POP" maxlength="48"></label>
 <label>OLT<input name="OLT" list="oltNames" maxlength="64"></label>
 <datalist id="oltNames"></datalist>
 <label>PON<input name="PON" maxlength="20"></label>
@@ -44,6 +46,7 @@
 <label>Catatan<input name="Note" maxlength="180"></label>
 </div></details>
 <label id="deskPassword">Password PPPoE saat aktivasi<input id="deskSecret" type="password" autocomplete="new-password" minlength="8" maxlength="64" placeholder="Tidak disimpan di daftar pelanggan"></label>
+<div id="genTools" class="group"><button type="button" id="generate">Buat password</button><button type="button" id="showPass">Lihat / sembunyikan</button></div>
 <div class="group"><button id="deskDraft" value="draft">Simpan draf</button><button id="deskSubmit" value="submit">Ajukan pemasangan</button><button id="deskActivate" value="activate">Aktifkan paket</button><button id="deskInvoice" value="invoice" class="primary">Aktifkan + invoice</button></div>
 </form>
 <div id="deskDetail" hidden></div>

@@ -2,10 +2,13 @@ from pathlib import Path
 s=Path('index.html').read_text().replace('<!--customers-->',Path('customers.html').read_text()+Path('radius.html').read_text()).replace('/*customers*/',Path('customers.js').read_text().replace('if(a.Consent)','if(false)')+Path('radius.js').read_text())
 s=s[:s.index('async function api')] + """
 $('demo').hidden=false
-let auth=false,ver='v3.5.2',prev=''
-let book={Offers:[{ID:'demo-offer',Name:'Rumah 20 Mbps',Profile:'rumah20',Price:150000,Router:'pop1',Mode:'lokal'}],Accounts:[]}
+let auth=false,ver='v3.6.0',prev=''
+let book={POPs:{pop1:{NAS:'172.16.50.1',Pool:'LP-pop1',Ranges:'10.70.0.2-10.70.0.254',Radius:'rad1'}},Offers:[{ID:'demo-offer',Name:'Rumah 20 Mbps',Profile:'rumah20',POP:'pop1',Pool:'LP-pop1',Down:20,Up:10,Price:150000,Router:'pop1',Mode:'lokal'}],Accounts:[]}
 function simulate(q){
  let a=q.Customer||{},i=book.Accounts.findIndex(x=>x.ID===a.ID),v=book.Accounts[i],k=q.Action
+ if(k==='monitor')return {'pop:pop1':'Simulasi',...Object.fromEntries(book.Accounts.map(x=>[x.ID,'Demo · online']))}
+ if(k==='isolate'||k==='restore'){v.Isolated=k==='isolate';return book}
+ if(k==='offer'&&q.Offer.POP){q.Offer.Pool='LP-pop1';q.Offer.Profile='LP-demo'}
  if(k==='offer')book.Offers.push({...q.Offer,ID:String(Date.now())})
  else if(k==='toggle')book.Offers.find(o=>o.ID===q.Offer.ID).Disabled=q.Offer.Disabled
  else if(k==='discard')book.Accounts.splice(i,1)
@@ -44,7 +47,7 @@ async function api(path,obj){
  if(path==='customers')return simulate(obj.Order)
  if(['version','check','apply','rollback'].includes(path)){
  if(path==='apply'||path==='rollback'){prev=ver;ver=obj.Tag;return {Simulation:true}}
- return {Version:ver,Previous:prev,Repo:'contoh/lintas-monitor',Arch:'arm64',Enabled:true,Latest:path==='check'?'v3.6.0':'',New:path==='check'&&ver==='v3.5.2',Note:'Simulasi GitHub · tanpa unduhan.'}
+ return {Version:ver,Previous:prev,Repo:'contoh/lintas-monitor',Arch:'arm64',Enabled:true,Latest:path==='check'?'v3.7.0':'',New:path==='check'&&ver==='v3.6.0',Note:'Simulasi GitHub · tanpa unduhan.'}
  }
  if(path==='password')throw Error('Password tidak dapat diganti pada demo.')
  if(path==='api')return [...simulated]
@@ -58,4 +61,4 @@ async function api(path,obj){
  return !p?.Valid?[]:Array.from({length:m},(_,i)=>[Date.now()-(m-1-i)*60000,p.Rx*(1+.38*Math.sin(i*.63)+.5*Math.random()),p.Tx*(1+.2*Math.cos(i*.34)+.3*Math.sin(i*.18)+.35*Math.random())])
 }
 """ +s[s.index("$('login').onsubmit"):]
-Path('Lintas-V3.5.2-Demo.html').write_text(s)
+Path('Lintas-V3.6.0-Demo.html').write_text(s)

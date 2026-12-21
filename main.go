@@ -168,14 +168,14 @@ func graph(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	id := r.URL.Query().Get("id")
 	if history == nil {
-		memoryGraph(w, id, name, h)
+		trafficGraph(w, id, name, h)
 		return
 	}
 	f := bson.M{"router": id, "at": bson.M{"$gte": time.Now().Add(-time.Duration(h) * time.Hour)}, "ports.name": name}
 	if h >= 168 {
 		series, err := longHistory(ctx, f, name, h)
 		if err != nil {
-			memoryGraph(w, id, name, h)
+			trafficGraph(w, id, name, h)
 		} else {
 			json.NewEncoder(w).Encode(series)
 		}
@@ -184,7 +184,7 @@ func graph(w http.ResponseWriter, r *http.Request) {
 	opt := options.Find().SetSort(bson.D{{Key: "at", Value: 1}}).SetProjection(bson.M{"at": 1, "ports.$": 1, "_id": 0}).SetLimit(61000)
 	cur, e := history.Find(ctx, f, opt)
 	if e != nil {
-		memoryGraph(w, id, name, h)
+		trafficGraph(w, id, name, h)
 		return
 	}
 	defer cur.Close(ctx)
@@ -201,7 +201,7 @@ func graph(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if cur.Err() != nil {
-		memoryGraph(w, id, name, h)
+		trafficGraph(w, id, name, h)
 		return
 	}
 	json.NewEncoder(w).Encode(points)
@@ -266,6 +266,7 @@ func start(d Device) {
 		defer t.Stop()
 		old := Sample{}
 		ready := false
+		var backlog []Sample
 		for {
 			a, optical, e := readDevice(target)
 			mu.Lock()
@@ -289,6 +290,26 @@ func start(d Device) {
 				}
 			}
 			mu.Unlock()
+			pg := ""
+			if trafficDB != nil && e == nil {
+				backlog = append(backlog, a)
+				if len(backlog) > 30 {
+					backlog = backlog[1:]
+				}
+				ctx, cancel := context.WithTimeout(bg, 3*time.Second)
+				for len(backlog) > 0 && storePoll(ctx, trafficDB, d.ID, backlog[0]) == nil {
+					backlog[0] = Sample{}
+					backlog = backlog[1:]
+				}
+				cancel()
+				pg = "PostgreSQL"
+				if len(backlog) > 0 {
+					pg += " tertunda · RAM"
+				}
+				mu.Lock()
+				w.DB = pg
+				mu.Unlock()
+			}
 			if history != nil {
 				if !ready {
 					ready = setup() == nil
@@ -300,7 +321,11 @@ func start(d Device) {
 				if ready {
 					w.DB = "MongoDB"
 				} else {
-					w.DB = "MongoDB gagal · RAM"
+					if pg != "" {
+						w.DB = "MongoDB gagal · " + pg
+					} else {
+						w.DB = "MongoDB gagal · RAM"
+					}
 				}
 				mu.Unlock()
 			}
@@ -630,6 +655,10 @@ func main() {
 		return
 	}
 	go policyLoop()
+	startHistory()
+	if os.Getenv("LP_PORTAL") == "1" {
+		go startPortal()
+	}
 	if uri := os.Getenv("MONGO_URI"); uri != "" {
 		client, e := mongo.Connect(options.Client().ApplyURI(uri).SetServerSelectionTimeout(4 * time.Second).SetMaxPoolSize(5))
 		if e != nil {

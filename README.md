@@ -1,8 +1,10 @@
 # Lintas Persada Monitor V3
 
-Dashboard Go untuk MikroTik dan OLT GLOBAL GPON, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.5.2-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+[Panduan upgrade v3.5.2, POP, paket, NAS, API MikroTik dan portal isolir](POP.md)
 
-## Rilis gabungan v3.5.2
+Dashboard Go untuk MikroTik dan OLT GLOBAL GPON, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.6.0-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+
+## Rilis gabungan v3.6.0
 
 Tag rilis membangun dua binary dan paket Lintas-STB-All-in-One.zip beserta checksum ZIP. Di STB simpan ZIP dan file .zip.sha256 dalam folder yang sama. Jalankan `sha256sum -c Lintas-STB-All-in-One.zip.sha256` sebelum ekstraksi. Pembaruan dari web hanya mengganti aplikasi. Untuk menambahkan server RADIUS pada STB gunakan installer dari ZIP sekali setelah membaca panduan di bawah.
 
@@ -67,11 +69,11 @@ Buat repository publik kosong milik sendiri. Ekstrak Lintas-STB-All-in-One.zip, 
     git init -b main
     git add .
     git status --short
-    git commit -m "Lintas Monitor v3.5.2"
+    git commit -m "Lintas Monitor v3.6.0"
     git remote add origin https://github.com/OWNER/REPO.git
     git push -u origin main
-    git tag v3.5.2
-    git push origin v3.5.2
+    git tag v3.6.0
+    git push origin v3.6.0
 
 Periksa tab Actions hingga pekerjaan build dan publish selesai. Rilis awal memiliki nomor sama dengan aplikasi di ZIP. Setelah aplikasi berubah, commit dan gunakan nomor baru yang lebih tinggi.
 

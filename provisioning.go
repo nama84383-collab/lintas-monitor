@@ -16,6 +16,8 @@ import (
 
 // Only operator-configured targets can receive credentials. Never derive a URL from a form.
 type targetConfig struct {
+	POP
+	CA                                                   string
 	AutoUsers                                            []string
 	URL, User, Password, DSN, StatusSecret, IsolateGroup string
 	CoA                                                  map[string]int
@@ -55,10 +57,21 @@ func activateSubscriber(a Account, password string) error {
 	t := targets[a.Offer.Router]
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	if a.Offer.POP != "" {
+		if e := a.Offer.syncPlan(ctx); e != nil {
+			return e
+		}
+		if a.Offer.Mode == "radius" {
+			s, e := targets[a.Offer.POP].secrets(ctx, a.Username)
+			if e != nil || len(s) > 0 {
+				return badPOP
+			}
+		}
+	}
 	if a.Offer.Mode == "radius" {
 		return addRadius(ctx, t, a, password)
 	}
-	return addRouter(ctx, t, a, password, &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return noAccess }})
+	return addRouter(ctx, t, a, password, routerClient(t))
 }
 func addRouter(ctx context.Context, t targetConfig, a Account, password string, client *http.Client) error {
 	request := func(method, path string, payload any, result any) error {
@@ -141,6 +154,11 @@ func addRadius(ctx context.Context, t targetConfig, a Account, password string) 
 		}
 		if _, e = tx.ExecContext(ctx, "INSERT INTO radcheck(username,attribute,op,value) VALUES($1,'Cleartext-Password',':=',$2)", a.Username, password); e != nil {
 			return e
+		}
+		if a.Offer.POP != "" {
+			if _, e = tx.ExecContext(ctx, "INSERT INTO radcheck(username,attribute,op,value) VALUES($1,'NAS-IP-Address','==',$2)", a.Username, targets[a.Offer.POP].NAS); e != nil {
+				return e
+			}
 		}
 		if _, e = tx.ExecContext(ctx, "INSERT INTO radusergroup(username,groupname,priority) VALUES($1,$2,1)", a.Username, a.Offer.Profile); e != nil {
 			return e
