@@ -19,7 +19,7 @@ jobs:
           go mod verify
           go vet ./...
           bash build.sh "$GITHUB_REF_NAME"
-          sha256sum -c SHA256SUMS
+          bash package-release.sh
       - uses: actions/upload-artifact@v4
         with:
           name: arm-binaries
@@ -27,6 +27,8 @@ jobs:
             lintas-arm64
             lintas-armhf
             SHA256SUMS
+            Lintas-STB-All-in-One.zip
+            Lintas-STB-All-in-One.zip.sha256
           if-no-files-found: error
   publish:
     needs: build
@@ -42,4 +44,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" lintas-arm64 lintas-armhf SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          sha256sum -c Lintas-STB-All-in-One.zip.sha256
+          gh release create "$GITHUB_REF_NAME" lintas-arm64 lintas-armhf SHA256SUMS Lintas-STB-All-in-One.zip Lintas-STB-All-in-One.zip.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

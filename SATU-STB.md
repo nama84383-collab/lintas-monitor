@@ -1,6 +1,6 @@
 # Lintas Persada · satu STB, satu perintah
 
-Untuk Armbian Debian 12 Bookworm ARM64 atau ARMHF dengan systemd. Paket ini menggabungkan panel Lintas v3.5.1, FreeRADIUS 3 dan PostgreSQL pada satu mesin. Proses tetap terpisah supaya pembaruan panel tidak ikut memulai ulang server autentikasi. MongoDB hanya digunakan untuk histori jika telah dikonfigurasi. Tidak diperlukan tag aplikasi baru untuk memasang layanan sistem ini.
+Untuk Armbian Debian 12 Bookworm ARM64 atau ARMHF dengan systemd. Paket ini menggabungkan panel Lintas v3.5.2, FreeRADIUS 3 dan PostgreSQL pada satu mesin. Proses tetap terpisah supaya pembaruan panel tidak ikut memulai ulang server autentikasi. MongoDB hanya digunakan untuk histori jika telah dikonfigurasi. Tidak diperlukan tag aplikasi baru untuk memasang layanan sistem ini.
 
 ## Sebelum mulai
 

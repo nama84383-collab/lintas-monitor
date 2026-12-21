@@ -1,6 +1,10 @@
 # Lintas Persada Monitor V3
 
-Dashboard Go untuk MikroTik dan OLT GLOBAL GPON, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.5.1-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+Dashboard Go untuk MikroTik dan OLT GLOBAL GPON, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.5.2-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+
+## Rilis gabungan v3.5.2
+
+Tag rilis membangun dua binary dan paket Lintas-STB-All-in-One.zip beserta checksum ZIP. Di STB simpan ZIP dan file .zip.sha256 dalam folder yang sama. Jalankan `sha256sum -c Lintas-STB-All-in-One.zip.sha256` sebelum ekstraksi. Pembaruan dari web hanya mengganti aplikasi. Untuk menambahkan server RADIUS pada STB gunakan installer dari ZIP sekali setelah membaca panduan di bawah.
 
 ## Satu STB untuk billing dan FreeRADIUS
 
@@ -51,31 +55,31 @@ Pengujian menggunakan agen UDP simulasi. Belum ada validasi SNMP vendor pada OLT
 
 ## Mulai di V3
 
-- Untuk STB gunakan Lintas-V3.5.1.zip. Jika mengunduh source langsung dari GitHub, jalankan bash build.sh dahulu pada komputer dengan Go, atau unduh lintas-arm64, lintas-armhf dan SHA256SUMS dari release untuk tag yang sama ke folder instalasi.
+- Untuk STB gunakan Lintas-STB-All-in-One.zip. Jika mengunduh source langsung dari GitHub, jalankan bash build.sh dahulu pada komputer dengan Go, atau unduh lintas-arm64, lintas-armhf dan SHA256SUMS dari release untuk tag yang sama ke folder instalasi.
 - Pengguna V2 cukup memasang V3 sekali dari ZIP. Installer memakai kembali nama service lintas-v2, folder data, password, URI dan koleksi samples_v2. Cadangkan konfigurasi V2 terlebih dahulu di lokasi privat. Jangan unggah isi /var/lib/lintas-v2 atau /etc/lintas-v2.env. Pada V3 yang sudah berjalan, gunakan menu web untuk update aplikasi.
 - Rilis publik dari repo tepercaya menjadi sumber executable untuk STB. Hanya pemilik repo dan kolaborator tepercaya yang boleh menerbitkan rilis. Aktifkan autentikasi dua faktor dan proteksi tag. SHA-256 memeriksa kecocokan file dengan metadata GitHub, tanpa verifikasi tanda tangan pengembang yang terpisah.
 - Update dari browser mencakup dashboard dan backend Go yang dikompilasi bersama. Perubahan launcher, installer, dependensi OS dan unit systemd membutuhkan pemeliharaan manual. Pertahankan kompatibilitas file konfigurasi dan skema database agar rollback aplikasi tetap memungkinkan.
 
 ## Siapkan GitHub satu kali
 
-Buat repository publik kosong milik sendiri. Ekstrak Lintas-V3.5.1.zip, buka terminal di dalam folder lintas-v3 yang berisi go.mod. Ganti OWNER dan REPO dengan nama sebenarnya. Pastikan file tersembunyi .github/workflows/release.yml ikut terkirim. Gunakan Git yang sudah terautentikasi dan memiliki izin menulis workflow.
+Buat repository publik kosong milik sendiri. Ekstrak Lintas-STB-All-in-One.zip, buka terminal di dalam folder lintas-stb yang berisi go.mod. Ganti OWNER dan REPO dengan nama sebenarnya. Pastikan file tersembunyi .github/workflows/release.yml ikut terkirim. Gunakan Git yang sudah terautentikasi dan memiliki izin menulis workflow.
 
     git init -b main
     git add .
     git status --short
-    git commit -m "Lintas Monitor v3.5.1"
+    git commit -m "Lintas Monitor v3.5.2"
     git remote add origin https://github.com/OWNER/REPO.git
     git push -u origin main
-    git tag v3.5.1
-    git push origin v3.5.1
+    git tag v3.5.2
+    git push origin v3.5.2
 
 Periksa tab Actions hingga pekerjaan build dan publish selesai. Rilis awal memiliki nomor sama dengan aplikasi di ZIP. Setelah aplikasi berubah, commit dan gunakan nomor baru yang lebih tinggi.
 
     git add .
     git commit -m "Perbarui monitor"
     git push
-    git tag v3.5.2
-    git push origin v3.5.2
+    git tag v3.5.3
+    git push origin v3.5.3
 
 Hanya tag stabil vX.Y.Z yang digunakan. Push ke main saja tidak memicu pemasangan. Jangan mengubah tag yang sudah dirilis. Jika workflow gagal, periksa izin GitHub Actions untuk pembuatan release. Nama aset wajib lintas-arm64 dan lintas-armhf. Administrator STB mengikuti repo publik tanpa token. GitHub API yang dibatasi dapat meminta Anda menunggu sebelum mengecek lagi.
 
@@ -97,15 +101,15 @@ Jika sedang memakai V1, simpan konfigurasi lama di tempat aman, kemudian hentika
 
 Kirim dari PowerShell di folder ZIP jika SSH root sudah tersedia.
 
-    scp Lintas-V3.5.1.zip root@IP_STB:/root/
+    scp Lintas-STB-All-in-One.zip root@IP_STB:/root/
 
 Di STB sebagai root jalankan
 
     cd /root
     apt update
     apt install -y unzip ca-certificates
-    unzip Lintas-V3.5.1.zip
-    cd lintas-v3
+    unzip Lintas-STB-All-in-One.zip
+    cd lintas-stb
     bash install.sh
 
 Masukkan nama repo GitHub publik OWNER/REPO, atau tekan Enter untuk melewati. Masukkan URI lengkap MongoDB saat diminta. Tekan Enter untuk memakai RAM saja. Installer tidak meminta password router. Saat dipasang ulang file env lama tetap digunakan.
