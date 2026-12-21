@@ -21,7 +21,7 @@ func TestUpdates(t *testing.T) {
 	const b = "sample"
 	digest := fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(b)))
 	var release Release
-	if e := json.Unmarshal([]byte(fmt.Sprintf(`{"tag_name":"v3.1.0","assets":[{"name":"lintas-armhf","digest":"%s","size":6}]}`, digest)), &release); e != nil {
+	if e := json.Unmarshal([]byte(fmt.Sprintf(`{"tag_name":"v3.2.0","assets":[{"name":"lintas-armhf","digest":"%s","size":6}]}`, digest)), &release); e != nil {
 		t.Fatal(e)
 	}
 	a, e := asset(release, "org/lintas", "arm")
@@ -54,7 +54,7 @@ func TestUpdates(t *testing.T) {
 type mockTransport struct{}
 
 func (mockTransport) RoundTrip(r *http.Request) (*http.Response, error) {
-	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(fmt.Sprintf(`{"tag_name":"v3.1.0","assets":[{"name":"lintas-amd64","digest":"sha256:%064d","size":64}]}`, 1))), Header: http.Header{}}, nil
+	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(fmt.Sprintf(`{"tag_name":"v3.2.0","assets":[{"name":"lintas-amd64","digest":"sha256:%064d","size":64}]}`, 1))), Header: http.Header{}}, nil
 }
 func TestUpdateAccess(t *testing.T) {
 	t.Chdir(t.TempDir())
@@ -66,6 +66,7 @@ func TestUpdateAccess(t *testing.T) {
 	atomicJSON("versions.json", State{Current: Slot{"/tmp/none", version}})
 	session = "x"
 	until = time.Now().Add(time.Hour)
+	idle = until
 	for i, code := range []int{401, 403, 200, 409} {
 		url := "/check"
 		if i == 3 {

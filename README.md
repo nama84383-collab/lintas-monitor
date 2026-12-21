@@ -1,10 +1,19 @@
 # Lintas Persada Monitor V3
 
-Dashboard Go untuk MikroTik, SNMP v2c dan histori MongoDB opsional. File Lintas-V3-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+Dashboard Go untuk MikroTik, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.1-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+
+## Perubahan v3.1.0
+
+- Untuk instalasi v3.0.0, pastikan domain HTTPS atau SSH tunnel berfungsi sebelum update. Login web melalui HTTP biasa ke IP LAN dinonaktifkan. Gunakan HTTPS pada proxy dengan header Host domain asli dan jalur internal yang tepercaya. Pertahankan listener aplikasi di 127.0.0.1. Batasi dashboard ke VPN atau akses admin dan jangan mengekspos port SNMP.
+- Buka Pembaruan GitHub, cek versi dan pasang setelah rilis tersedia. Login kembali dengan password lama. Jangan menjalankan installer baru di atas V3 yang sudah aktif. Layanan tetap bernama lintas-v2. Akun dapat mengganti password melalui menu Akun. Pengaturan lama tanpa Interval memakai 60 detik.
+- Monitor membaca identitas, versi, suhu, waktu aktif SNMP, CPU rata-rata dan persentase RAM dari SNMP bila tersedia. Data kosong diberi tanda strip. Sensor suhu menggunakan pembacaan perangkat atau suhu prosesor jika data perangkat kosong. SNMP tidak menulis konfigurasi MikroTik.
+- Daftar perubahan menampilkan hingga 30 kejadian dalam RAM dari perbandingan dua polling sukses. Riwayat dibersihkan saat router diedit atau aplikasi restart. Kejadian di antara polling dan ketika SNMP gagal bisa tidak tercatat. Total PPPoE hanya menjumlahkan sampel valid sejak v3.1.0. Status terakhir dapat kedaluwarsa jika perangkat tidak terjangkau.
+- Pilih 10, 30, 60 atau 300 detik per router. Interval 10 detik dapat membuat penggunaan penyimpanan sekitar 6 kali lebih besar daripada 60 detik. Gunakan 60 detik untuk awal pada STB 2 GB.
+- Uji pengembangan menggunakan simulasi SNMP dan MongoDB lokal. Untuk menghasilkan demo jalankan python3 demo.py.
 
 ## Mulai di V3
 
-- Untuk STB gunakan Lintas-V3.zip. Untuk repository gunakan Lintas-GitHub.zip. Jika mengunduh source langsung dari GitHub, jalankan bash build.sh dahulu pada komputer dengan Go, atau unduh lintas-arm64, lintas-armhf dan SHA256SUMS dari release untuk tag yang sama ke folder instalasi.
+- Untuk STB gunakan Lintas-V3.1.zip. Untuk repository gunakan Lintas-GitHub.zip. Jika mengunduh source langsung dari GitHub, jalankan bash build.sh dahulu pada komputer dengan Go, atau unduh lintas-arm64, lintas-armhf dan SHA256SUMS dari release untuk tag yang sama ke folder instalasi.
 - Pengguna V2 cukup memasang V3 sekali dari ZIP. Installer memakai kembali nama service lintas-v2, folder data, password, URI dan koleksi samples_v2. Cadangkan konfigurasi V2 terlebih dahulu di lokasi privat. Jangan unggah isi /var/lib/lintas-v2 atau /etc/lintas-v2.env. Pada V3 yang sudah berjalan, gunakan menu web untuk update aplikasi.
 - Rilis publik dari repo tepercaya menjadi sumber executable untuk STB. Hanya pemilik repo dan kolaborator tepercaya yang boleh menerbitkan rilis. Aktifkan autentikasi dua faktor dan proteksi tag. SHA-256 memeriksa kecocokan file dengan metadata GitHub, tanpa verifikasi tanda tangan pengembang yang terpisah.
 - Update dari browser mencakup dashboard dan backend Go yang dikompilasi bersama. Perubahan launcher, installer, dependensi OS dan unit systemd membutuhkan pemeliharaan manual. Pertahankan kompatibilitas file konfigurasi dan skema database agar rollback aplikasi tetap memungkinkan.
@@ -16,19 +25,19 @@ Buat repository publik kosong milik sendiri. Ekstrak Lintas-GitHub.zip, buka ter
     git init -b main
     git add .
     git status --short
-    git commit -m "Lintas Monitor v3.0.0"
+    git commit -m "Lintas Monitor v3.1.0"
     git remote add origin https://github.com/OWNER/REPO.git
     git push -u origin main
-    git tag v3.0.0
-    git push origin v3.0.0
+    git tag v3.1.0
+    git push origin v3.1.0
 
 Periksa tab Actions hingga pekerjaan build dan publish selesai. Rilis awal memiliki nomor sama dengan aplikasi di ZIP. Setelah aplikasi berubah, commit dan gunakan nomor baru yang lebih tinggi.
 
     git add .
     git commit -m "Perbarui monitor"
     git push
-    git tag v3.0.1
-    git push origin v3.0.1
+    git tag v3.1.1
+    git push origin v3.1.1
 
 Hanya tag stabil vX.Y.Z yang digunakan. Push ke main saja tidak memicu pemasangan. Jangan mengubah tag yang sudah dirilis. Jika workflow gagal, periksa izin GitHub Actions untuk pembuatan release. Nama aset wajib lintas-arm64 dan lintas-armhf. Administrator STB mengikuti repo publik tanpa token. GitHub API yang dibatasi dapat meminta Anda menunggu sebelum mengecek lagi.
 
@@ -50,14 +59,14 @@ Jika sedang memakai V1, simpan konfigurasi lama di tempat aman, kemudian hentika
 
 Kirim dari PowerShell di folder ZIP jika SSH root sudah tersedia.
 
-    scp Lintas-V3.zip root@IP_STB:/root/
+    scp Lintas-V3.1.zip root@IP_STB:/root/
 
 Di STB sebagai root jalankan
 
     cd /root
     apt update
     apt install -y unzip ca-certificates
-    unzip Lintas-V3.zip
+    unzip Lintas-V3.1.zip
     cd lintas-v3
     bash install.sh
 
@@ -69,13 +78,13 @@ Di terminal PC jalankan dan biarkan terbuka
 
     ssh -N -L 8088:127.0.0.1:8088 root@IP_STB
 
-Akun SSH lain yang mendukung forwarding juga bisa dipakai. Buka http://127.0.0.1:8088 di browser PC. Panel memakai loopback di STB. Hindari meneruskan port HTTP ke internet. Untuk instalasi baru, segera login pertama dengan username admin dan password admin. Buat password baru minimal 12 karakter, maksimal 72 byte. Hanya satu sesi aktif, berlaku 8 jam dan hilang saat layanan restart. Konfigurasi router tetap tersimpan.
+Akun SSH lain yang mendukung forwarding juga bisa dipakai. Buka http://127.0.0.1:8088 di browser PC. Panel memakai loopback di STB. Hindari meneruskan port HTTP ke internet. Untuk instalasi baru gunakan username admin. Baca password awal sekali pakai sebagai root dengan perintah cat /var/lib/lintas-v2/first-login.txt. Jangan bagikan isinya. File dihapus sesudah password diganti. Buat password baru minimal 12 karakter, maksimal 72 byte. Hanya satu sesi aktif, berlaku maksimal 8 jam, kedaluwarsa setelah 30 menit tanpa aktivitas dan hilang saat layanan restart. Konfigurasi router tetap tersimpan.
 
 ## Daftarkan MikroTik
 
 1. Di WinBox buka IP → SNMP. Tinjau akses community lama, batasi akses public sesuai kebutuhan. Buat community unik dengan Addresses IP_STB/32, Read Access aktif dan Write Access mati. Aktifkan SNMP. Pastikan firewall mengizinkan UDP 161 hanya dari alamat pengelola yang diperlukan. Pakai LAN manajemen terisolasi atau VPN, karena v2c tidak terenkripsi. Form web hanya mendaftarkan router ke monitor dan tidak mengubah RouterOS.
 2. Pilih Tambah MikroTik. Isi nama, IPv4 privat (10.x, 172.16–31.x atau 192.168.x), port UDP, community dan awalan nama interface PPPoE. Default pppoe- cocok untuk <pppoe-budi>. Tekan Uji SNMP lalu Simpan router. Saat edit kosongkan community untuk mempertahankannya jika alamat dan port sama. Uji membaca ulang tabel tanpa menyimpan.
-3. Tunggu dua polling sukses berjarak 60 detik. Panel diperbarui setiap menit. Pilih router, klik baris PPPoE atau Interface untuk grafik. Tab Interface memuat interface nonpelanggan termasuk Ethernet, SFP, VLAN dan bridge yang mendukung counter 64-bit. Hindari menjumlahkan bridge dan port fisik karena trafik dapat terhitung ganda.
+3. Tunggu dua polling sukses sesuai interval router. Pilih router, klik baris PPPoE atau Interface untuk grafik. Tab Interface memuat interface nonpelanggan termasuk Ethernet, SFP, VLAN dan bridge yang mendukung counter 64-bit. Hindari menjumlahkan bridge dan port fisik karena trafik dapat terhitung ganda.
 4. Pada interface umum RX/TX dari sudut pandang router. Pada PPPoE unduh pelanggan = TX router, unggah = RX. Hanya sesi yang terlihat di SNMP terdaftar. Nama tanpa kurung berawalan pppoe-out dianggap uplink. Data per pelanggan bergantung pada awalan nama. Peringkat memakai total dua arah dari sampel valid. Nilai Mbps adalah rata-rata interval, bukan angka billing. Counter reset dan pergantian indeks menimbulkan celah, reconnect di antara polling dapat luput.
 5. Pilih Router SNMP untuk melihat, mengedit dan menghapus target. Hapus hanya melepas target monitor. Identitas grafik memakai ID router dan ifName lengkap. Gunakan entri baru untuk perangkat pengganti agar histori tidak bercampur. Nama atau IP MikroTik yang berubah dapat diedit pada entri yang sama.
 
@@ -93,7 +102,7 @@ Isi baris berikut dengan URI asli, atau biarkan kosong untuk RAM.
     systemctl status lintas-v2
     journalctl -u lintas-v2 -n 50 --no-pager
 
-MongoDB menyimpan sekitar 43.200 snapshot per router per 30 hari di lintas_monitor.samples_v2. Indeks TTL 30 hari menghapus histori lama secara berkala. Pilihan grafik 1 jam, 6 jam, 24 jam dan 7 hari. Jika URI kosong, grafis mengambil hingga 61 sampel dari RAM. Saat kueri MongoDB gagal, grafik juga beralih ke RAM. RAM hilang setelah restart atau pengeditan router. Sampel yang gagal ditulis tidak dikirim ulang. Status MongoDB gagal perlu dicek melalui URI, izin indeks, DNS, daftar IP dan TLS.
+Pada interval 60 detik, MongoDB menyimpan sekitar 43.200 snapshot per router per 30 hari di lintas_monitor.samples_v2. Indeks TTL 30 hari menghapus histori lama secara berkala. Pilihan grafik 1 jam, 6 jam, 24 jam, 7 hari dan 30 hari. MongoDB merata-ratakan data dalam kelompok 5 menit untuk 7 hari dan 30 menit untuk 30 hari. Jika URI kosong, grafik mengambil hingga satu jam dari RAM. Saat kueri MongoDB gagal, grafik juga beralih ke RAM. RAM hilang setelah restart atau pengeditan router. Sampel yang gagal ditulis tidak dikirim ulang. Status MongoDB gagal perlu dicek melalui URI, izin indeks, DNS, daftar IP dan TLS.
 
 Unit systemd memakai DynamicUser. /var/lib/lintas-v2/config.json menyimpan hash bcrypt admin dan community dalam teks biasa dengan hak akses terbatas. File /etc/lintas-v2.env hanya untuk root. Lindungi kedua file dan cadangannya. Tidak ada kredensial MongoDB pribadi dalam paket.
 

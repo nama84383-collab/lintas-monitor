@@ -35,6 +35,7 @@ type Sample struct {
 	At     time.Time
 	Ports  []Port
 	uptime uint64
+	Health Health
 }
 
 var history *mongo.Collection
@@ -116,12 +117,14 @@ func poll(host, community string, port uint16, prefix string) (Sample, error) {
 	if len(a.Ports) == 0 {
 		return a, fmt.Errorf("kosong")
 	}
+	a.Health = resources(g, a.uptime)
 	sort.Slice(a.Ports, func(i, j int) bool { return a.Ports[i].Name < a.Ports[j].Name })
 	return a, nil
 }
-func rates(a *Sample, old Sample) {
+func rates(a *Sample, old Sample) { ratesAt(a, old, 60) }
+func ratesAt(a *Sample, old Sample, seconds int) {
 	dt := a.At.Sub(old.At).Seconds()
-	if dt <= 0 || dt > 100 || a.uptime <= old.uptime {
+	if dt <= 0 || dt > float64(seconds)*1.67 || a.uptime <= old.uptime {
 		return
 	}
 	prior := map[string]Port{}
@@ -142,17 +145,20 @@ func rates(a *Sample, old Sample) {
 func save(id string, a Sample) error {
 	ctx, cancel := context.WithTimeout(bg, 8*time.Second)
 	defer cancel()
-	_, e := history.InsertOne(ctx, bson.M{"router": id, "at": a.At, "ports": a.Ports})
+	_, e := history.InsertOne(ctx, bson.M{"router": id, "at": a.At, "ports": withTotal(a.Ports)})
 	return e
 }
 func setup() error {
 	ctx, cancel := context.WithTimeout(bg, 8*time.Second)
 	defer cancel()
 	_, e := history.Indexes().CreateOne(ctx, mongo.IndexModel{Keys: bson.D{{Key: "at", Value: 1}}, Options: options.Index().SetExpireAfterSeconds(30 * 86400)})
+	if e == nil {
+		_, e = history.Indexes().CreateOne(ctx, mongo.IndexModel{Keys: bson.D{{Key: "router", Value: 1}, {Key: "at", Value: 1}}})
+	}
 	return e
 }
 func graph(w http.ResponseWriter, r *http.Request) {
-	h := map[string]int{"1": 1, "6": 6, "24": 24, "168": 168}[r.URL.Query().Get("h")]
+	h := map[string]int{"1": 1, "6": 6, "24": 24, "168": 168, "720": 720}[r.URL.Query().Get("h")]
 	name := r.URL.Query().Get("n")
 	if h == 0 || name == "" {
 		http.Error(w, "Parameter", 400)
@@ -166,7 +172,16 @@ func graph(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := bson.M{"router": id, "at": bson.M{"$gte": time.Now().Add(-time.Duration(h) * time.Hour)}, "ports.name": name}
-	opt := options.Find().SetSort(bson.D{{Key: "at", Value: 1}}).SetProjection(bson.M{"at": 1, "ports.$": 1, "_id": 0}).SetLimit(10100)
+	if h >= 168 {
+		series, err := longHistory(ctx, f, name, h)
+		if err != nil {
+			memoryGraph(w, id, name, h)
+		} else {
+			json.NewEncoder(w).Encode(series)
+		}
+		return
+	}
+	opt := options.Find().SetSort(bson.D{{Key: "at", Value: 1}}).SetProjection(bson.M{"at": 1, "ports.$": 1, "_id": 0}).SetLimit(61000)
 	cur, e := history.Find(ctx, f, opt)
 	if e != nil {
 		memoryGraph(w, id, name, h)
@@ -195,6 +210,7 @@ func graph(w http.ResponseWriter, r *http.Request) {
 type Device struct {
 	ID, Name, Host, Prefix, Community string
 	Port                              uint16
+	Interval                          int
 }
 type Config struct {
 	Hash    string
@@ -204,6 +220,7 @@ type View struct {
 	Device
 	Sample
 	Status, DB string
+	Events     []Event
 }
 type Worker struct {
 	View
@@ -234,12 +251,15 @@ func persist(c Config) error {
 	return e
 }
 func start(d Device) {
+	if d.Interval == 0 {
+		d.Interval = 60
+	}
 	secret := d.Community
 	d.Community = ""
 	w := &Worker{View: View{Device: d, Status: "Menunggu", DB: "RAM"}, stop: make(chan struct{})}
 	workers[d.ID] = w
 	go func() {
-		t := time.NewTicker(time.Minute)
+		t := time.NewTicker(time.Duration(d.Interval) * time.Second)
 		defer t.Stop()
 		old := Sample{}
 		ready := false
@@ -254,12 +274,13 @@ func start(d Device) {
 				old = Sample{}
 				w.Status = "SNMP gagal"
 			} else {
-				rates(&a, old)
+				ratesAt(&a, old, d.Interval)
+				w.Events = events(old, a, w.Events)
 				old = a
 				w.Sample = a
 				w.Status = "Online"
 				w.recent = append(w.recent, a)
-				if len(w.recent) > 61 {
+				if len(w.recent) > 3600/d.Interval+1 {
 					w.recent = w.recent[1:]
 				}
 			}
@@ -297,7 +318,7 @@ func memoryGraph(w http.ResponseWriter, id, name string, h int) {
 			if time.Since(a.At) > time.Duration(h)*time.Hour {
 				continue
 			}
-			for _, p := range a.Ports {
+			for _, p := range withTotal(a.Ports) {
 				if p.Name == name && p.Valid {
 					points = append(points, [3]float64{float64(a.At.UnixMilli()), p.Rx, p.Tx})
 				}
@@ -310,6 +331,12 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Frame-Options", "DENY")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	if !allowed(r) {
+		http.Error(w, "Gunakan HTTPS atau SSH tunnel localhost.", 400)
+		return
+	}
 	path := r.URL.Path
 	if path == "/healthz" {
 		w.Header().Set("X-Process", os.Getenv("LP_NONCE"))
@@ -318,8 +345,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if path == "/" {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(page)
+		homepage(w)
 		return
 	}
 	fail := func(s string, c int) { http.Error(w, s, c) }
@@ -329,7 +355,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	}
 	var req struct {
 		Device
-		User, Pass, Tag, Digest string
+		User, Pass, Tag, Digest, Current string
 	}
 	if r.Method == "POST" {
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req) != nil {
@@ -346,33 +372,46 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	defer mu.Unlock()
 	if path == "/login" {
 		if time.Now().Before(next) {
-			fail("Coba lagi dalam 2 detik", 429)
+			fail("Tunggu sebelum mencoba kembali", 429)
 			return
 		}
-		ok := req.User == "admin" && ((cfg.Hash == "" && req.Pass == "admin") || (cfg.Hash != "" && bcrypt.CompareHashAndPassword([]byte(cfg.Hash), []byte(req.Pass)) == nil))
-		if !ok {
-			next = time.Now().Add(2 * time.Second)
-			fail("Login salah", 401)
+		if req.User != "admin" || !validPassword(req.Pass) {
+			rejectLogin(w)
 			return
 		}
-		session = key()
-		until = time.Now().Add(8 * time.Hour)
-		http.SetCookie(w, &http.Cookie{Name: "lp2", Value: session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		newSession(w, r)
 		reply(cfg.Hash == "")
 		return
 	}
 	c, e := r.Cookie("lp2")
-	if e != nil || session == "" || c.Value != session || time.Now().After(until) {
+	if e != nil || session == "" || c.Value != session || time.Now().After(until) || time.Now().After(idle) {
 		fail("Silakan login", 401)
 		return
 	}
+	if r.Method == "POST" || r.Header.Get("X-Activity") == "1" {
+		idle = time.Now().Add(30 * time.Minute)
+	}
 	if path == "/logout" {
-		session = ""
+		clearLogin(w, r)
 		reply(true)
 		return
 	}
 	if path == "/password" {
-		if len(req.Pass) < 12 || len(req.Pass) > 72 {
+		if cfg.Hash != "" {
+			if time.Now().Before(next) {
+				fail("Tunggu sebelum mencoba lagi", 429)
+				return
+			}
+			if !validPassword(req.Current) {
+				rejectLogin(w)
+				return
+			}
+			if req.Current == req.Pass {
+				fail("Gunakan password baru", 400)
+				return
+			}
+		}
+		if req.Pass == bootstrap || len(strings.TrimSpace(req.Pass)) < 12 || len(req.Pass) > 72 {
 			fail("Gunakan 12–72 byte", 400)
 			return
 		}
@@ -381,6 +420,9 @@ func handler(w http.ResponseWriter, r *http.Request) {
 			fail("Gagal menyimpan password", 500)
 			return
 		}
+		bootstrap = ""
+		os.Remove("first-login.txt")
+		newSession(w, r)
 		reply(true)
 		return
 	}
@@ -435,6 +477,15 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		}
 		delete(m, d.ID)
 	} else {
+		if d.Interval == 0 {
+			d.Interval = 60
+		}
+		switch d.Interval {
+		case 10, 30, 60, 300:
+		default:
+			fail("Interval tidak valid", 400)
+			return
+		}
 		d.Name = strings.TrimSpace(d.Name)
 		d.Host = strings.TrimSpace(d.Host)
 		ip, e := netip.ParseAddr(d.Host)
@@ -507,11 +558,14 @@ func main() {
 	} else if !os.IsNotExist(e) {
 		log.Fatal(e)
 	}
+	if err := prepareLogin(); err != nil {
+		log.Fatal("Periksa file first-login.txt")
+	}
 	mu.Lock()
 	for _, d := range cfg.Devices {
 		start(d)
 	}
 	mu.Unlock()
-	server := http.Server{Addr: "127.0.0.1:8088", Handler: http.HandlerFunc(handler), ReadTimeout: 5 * time.Second, WriteTimeout: 55 * time.Second, IdleTimeout: 45 * time.Second}
+	server := http.Server{Addr: "127.0.0.1:8088", Handler: http.HandlerFunc(handler), ReadHeaderTimeout: 4 * time.Second, MaxHeaderBytes: 16384, ReadTimeout: 5 * time.Second, WriteTimeout: 55 * time.Second, IdleTimeout: 45 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }

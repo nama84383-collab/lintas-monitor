@@ -14,3 +14,6 @@ SHA256SUMS
 *.zip
 *.pem
 *.key
+
+first-login.txt
+Lintas-*-Demo.html

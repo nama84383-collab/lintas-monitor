@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	s "github.com/gosnmp/gosnmp"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"net"
@@ -16,12 +17,12 @@ import (
 
 func TestRates(t *testing.T) {
 	p := Port{Name: "<pppoe-u>", Up: true, idx: "1", in: 100, out: 100}
-	a := Sample{time.Now(), []Port{p}, 100}
+	a := Sample{time.Now(), []Port{p}, 100, Health{}}
 	for i := 0; i < 5; i++ {
 		q := p
 		q.in += 7500000
 		q.out += 15000000
-		b := Sample{a.At.Add(time.Minute), []Port{q}, 6100}
+		b := Sample{a.At.Add(time.Minute), []Port{q}, 6100, Health{}}
 		switch i {
 		case 1:
 			b.Ports[0].in = 0
@@ -64,13 +65,34 @@ func TestUDP(t *testing.T) {
 			}
 			oid := pkt.Variables[0].Name
 			var items []s.SnmpPDU
-			if pkt.PDUType == s.GetRequest {
+			if pkt.PDUType == s.GetRequest && len(pkt.Variables) == 5 {
+				for i, v := range pkt.Variables {
+					v.Type = s.OctetString
+					v.Value = []byte("POP")
+					if i >= 3 {
+						v.Type = s.Integer
+						v.Value = 423
+					}
+					items = append(items, v)
+				}
+			} else if pkt.PDUType == s.GetRequest && len(pkt.Variables) == 2 {
+				for i, v := range pkt.Variables {
+					v.Type = s.Integer
+					v.Value = 100 - 75*i
+					items = append(items, v)
+				}
+			} else if pkt.PDUType == s.GetRequest {
 				items = append(items, s.SnmpPDU{Name: oid, Type: s.TimeTicks, Value: uint32(1000)})
 			} else {
 				for j := 1; j <= 51; j++ {
 					id := fmt.Sprint(j)
 					p := s.SnmpPDU{Name: oid + "." + id, Type: s.Integer, Value: 1}
 					switch {
+					case strings.HasSuffix(oid, "25.2.3.1.2"):
+						p.Type = s.ObjectIdentifier
+						p.Value = ".1.3.6.1.2.1.25.2.1.2"
+					case strings.HasSuffix(oid, "25.3.3.1.2"):
+						p.Value = 40
 					case strings.HasSuffix(oid, "31.1.1.1.1"):
 						p.Type = s.OctetString
 						p.Value = []byte("<pppoe-user" + id + ">")
@@ -99,6 +121,10 @@ func TestUDP(t *testing.T) {
 		}
 	}()
 	a, e := poll("127.0.0.1", "test", uint16(c.LocalAddr().(*net.UDPAddr).Port), "pppoe-")
+	h := a.Health
+	if h.Identity != "POP" || h.Temperature == nil || *h.Temperature != 42.3 || h.CPU == nil || *h.CPU != 40 || h.Memory == nil || *h.Memory != 25 {
+		t.Fatal(h)
+	}
 	if e != nil || len(a.Ports) != 51 || a.Ports[0].in != 10000000000 || !a.Ports[0].PPP || a.Ports[50].PPP {
 		t.Fatal(e, len(a.Ports))
 	}
@@ -130,6 +156,10 @@ func TestMongo(t *testing.T) {
 		}
 	}
 	w := httptest.NewRecorder()
+	series, err := longHistory(bg, bson.M{"router": "a", "ports.name": "50"}, "50", 720)
+	if err != nil || len(series) == 0 || series[0][1] != 50 {
+		t.Fatal(err, series)
+	}
 	r := httptest.NewRequest("GET", "/history?id=a&h=1&n=50", nil)
 	graph(w, r)
 	var p [][3]float64

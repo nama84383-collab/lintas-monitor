@@ -3,6 +3,25 @@
 *{box-sizing:border-box}body{margin:0;background:#f1f5fa;color:#13273b;font:14px/1.45 system-ui,sans-serif}button,select,input{font:inherit;color:inherit;background:white;border:1px solid #d6e1e8;border-radius:9px;padding:10px 14px;max-width:100%;min-width:0}button,select{cursor:pointer}button{font-weight:600}button:hover,.active{background:#e1f4f1;color:#09665f}button:disabled{opacity:.5}.primary{background:#08786d;color:white;border:none}.primary:hover{background:#065c53;color:white}h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.8px}h2{font-size:17px;overflow-wrap:anywhere}small,.muted{color:#597085;font-size:13px}.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.group{display:flex;flex-wrap:wrap;align-items:center;gap:7px}header,#gate{background:#102739;color:white}nav,main{max-width:1260px;margin:auto;padding:17px 28px}nav button{color:#d5e2ed;background:none;border:none;font-size:13px}nav .active,nav button:hover{background:#254457;color:white}.brand{font-weight:750;letter-spacing:1.6px;font-size:14px;display:flex;gap:10px;align-items:center}.logo{background:#37dfbd;color:#092f38;padding:7px;border-radius:10px;font-style:italic;letter-spacing:-1px;font-size:18px}main{display:grid;gap:18px;padding-top:27px}article,section,dialog,form.login{min-width:0;background:#fff;border:1px solid #dee7ee;border-radius:16px;padding:21px;box-shadow:0 3px 6px #1c355004;color:#12293b}.cards,.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.cards b{display:block;font-size:clamp(21px,2vw,30px);letter-spacing:-.6px;margin-top:7px}.grid{grid-template-columns:1.9fr 1fr}.green,.danger{color:#08766a}.purple{color:#5c52c6}.danger,.error{color:#ad3434}.tag{font-size:12px;background:#dcf7ef;color:#06705b;padding:5px 10px;border-radius:20px;font-weight:600}.warn{background:#fff0db;color:#9a5205}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;margin-top:15px}td,th{padding:13px;border-bottom:1px solid #edf1f5}th{text-transform:uppercase;font-size:11px;letter-spacing:.55px;background:#f6f8fb;color:#576c81}td:first-child,th:first-child{text-align:left;font-weight:600}#rows tr{cursor:pointer}#rows tr:hover,.sel{background:#effbf8}canvas{width:100%;height:229px;display:block}#hint{display:block;min-height:20px}.rank{display:block;border:0;width:100%;padding:11px 0;font-size:13px;overflow-wrap:anywhere}.rank i{display:block;height:6px;background:#13ad96;border-radius:6px;margin-top:6px}.rank:hover{background:#f7fafc}.legend{margin:13px 0 6px;display:flex;gap:22px;flex-wrap:wrap;font-weight:600}.tabs button{border:none}#gate{min-height:100vh;display:grid;place-content:center;gap:24px;padding:18px;background-image:radial-gradient(ellipse at 10% 90%,#105859,transparent 55%),radial-gradient(ellipse at 100% 0,#254969,transparent 60%)}.login,dialog{width:min(410px,92vw)}form{display:grid;gap:15px}label{display:grid;gap:6px;font-size:13px;font-weight:600}label input{width:100%;font-size:15px;font-weight:400}dialog::backdrop{background:#05192d99}.error:empty,#notice:empty{display:none}#notice{padding:10px;background:#fff1d8;color:#804606;border-radius:8px}#empty{text-align:center;padding:55px 15px}#empty p{margin:12px 0 20px}#demo{background:#fff0ce;color:#744600;text-align:center;padding:7px}#monitor{display:grid;gap:18px;min-width:0}#pick{max-width:240px}main>*{min-width:0}[hidden]{display:none!important}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}nav,main{padding:14px}section,article{padding:14px}.cards,.grid{gap:10px}nav button{padding:8px}.brand{font-size:12px}h1{font-size:22px}.tabs button{padding:9px}#pick{max-width:200px}main{grid-template-columns:minmax(0,1fr)}.rank{font-size:12px}}
 </style>
+<style>
+:root{--paper:#fff;--line:#dfe8ef;--soft:#eff5fa;--ink:#152d45;--teal:#008573;--violet:#6555d7;--dim:#587084}
+body.dark{--paper:#12273a;--line:#2a4355;--soft:#1e374c;--ink:#e6f2fc;--teal:#40dfbf;--violet:#b6a5ff;--dim:#a5bdd0;background:#091b2a;color:var(--ink);color-scheme:dark}
+section,article,dialog,form.login,input,select,button{background:var(--paper);border-color:var(--line);color:var(--ink)}
+nav button{background:transparent;color:#c6d9e6;padding:8px 10px}
+nav .active{box-shadow:inset 0 -2px #42dbbc}
+small,.muted{color:var(--dim)}th,.sel,#rows tr:hover,.rank:hover,button:hover,.active{background:var(--soft);color:var(--ink)}.active{color:var(--teal)}
+td,th{border-color:var(--line)}.green{color:var(--teal)}.purple{color:var(--violet)}
+.dark .danger,.dark .error{color:#ff9186}.dark .primary{background:#28d5b5;color:#092936}.cards article{position:relative;overflow:hidden;padding:18px}.cards b{font-variant-numeric:tabular-nums}.cards article:after{content:"";position:absolute;right:0;top:16px;width:4px;height:32px;border-radius:6px;background:#20b79c}.cards article:last-child:after{background:#8a76ff}
+#hw{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:18px;background:linear-gradient(108deg,#102c43,#154658);color:#fff;border:none}
+#hw small{color:#b7d4e2;display:block;font-size:12px}#hw b{display:block;font-size:18px;margin:4px 0;overflow-wrap:anywhere}
+#hw progress{width:100%;height:7px;accent-color:#38dbbb}
+#best{max-height:318px;overflow:auto;padding-right:6px}.rank{padding:7px 0}.rank i{background:linear-gradient(90deg,#008c84,#43d3ad);height:5px}
+#logList{max-height:240px;overflow:auto}.entry{border-top:1px solid var(--line);padding:9px 0}#logList button{font-weight:500;border:0;padding:4px}
+#notice{overflow-wrap:anywhere}.logo{box-shadow:0 0 0 4px #39ddb516}
+#plot{height:247px}.primary{background:#08786d;color:#fff}.primary:hover{background:#066258;color:white}
+#chartBox .legend{font-variant-numeric:tabular-nums}#notice:empty{display:none}
+@media(max-width:850px){#hw{grid-template-columns:1fr 1fr}#hw>div:first-child{grid-column:span 2}.cards article{padding:12px}.cards b{font-size:18px}nav .group{gap:2px}nav button{padding:7px;font-size:12px}#plot{height:202px}.rank{font-size:13px}#detail{overflow-wrap:anywhere}}
+</style>
 <div id=demo hidden>DEMO • Data simulasi. Jangan gunakan kredensial asli.</div>
 <div id=gate><div class=brand><i class=logo>LP</i> LINTAS PERSADA</div>
 <form id=login class=login><h1 id=gTitle>Masuk ke monitor</h1><small id=note>Panel administrator jaringan</small>
@@ -10,20 +29,20 @@
 <label><span id=pLabel>Password</span><input id=pass type=password autocomplete=current-password required></label>
 <label id=confirmLabel hidden>Ulangi password baru<input id=confirmPass type=password autocomplete=new-password></label>
 <p class=error id=err></p><button class=primary id=enter>Masuk</button></form></div>
-<div id=app hidden><header><nav><div class=brand><i class=logo>LP</i> LINTAS PERSADA</div><div class=group><button id=home>Ringkasan</button><button id=routers>Router SNMP</button><button id=github>Pembaruan GitHub</button><button id=out>Keluar ↗</button></div></nav></header>
-<main><div class=row><div><h1 id=head>Ringkasan jaringan</h1><small id=detail></small></div><div class=group><select id=pick aria-label=Router></select><button id=add class=primary>＋ Tambah MikroTik</button></div></div>
+<div id=app hidden><header><nav><div class=brand><i class=logo>LP</i> LINTAS PERSADA</div><div class=group><button id=home>Ringkasan</button><button id=routers>Router SNMP</button><button id=github>Pembaruan GitHub</button><button id=theme>☾ Gelap</button><button id=account>Akun</button><button id=out>Keluar ↗</button></div></nav></header>
+<main><div class=row><div><h1 id=head>Ringkasan jaringan</h1><small id=detail></small></div><div class=group><button id=reload title="Perbarui tampilan">↻ Segarkan</button><select id=pick aria-label=Router></select><button id=add class=primary>＋ Tambah MikroTik</button></div></div>
 <div id=notice></div><section id=empty hidden><h2>Hubungkan MikroTik pertama</h2><p>Siapkan alamat IP dan community SNMP v2c dengan akses baca.</p><button class=primary id=first>Tambah MikroTik</button></section>
 <section id=manage hidden><h2>Daftar router</h2><div class=scroll><table><thead><tr><th>Nama router</th><th>IP dan port</th><th>Status</th><th>Penyimpanan</th><th>Tindakan</th></tr></thead><tbody id=devices></tbody></table></div></section>
-<div id=monitor><div class=cards><article><small>PPPoE aktif</small><b id=online></b></article><article><small>Interface aktif</small><b id=interfaces></b></article><article><small>↓ Unduh PPPoE</small><b id=down class=green></b></article><article><small>↑ Unggah PPPoE</small><b id=up class=purple></b></article></div>
-<div class=grid><section id=chartBox><div class=row><div><small id=kind></small><h2 id=target></h2></div><select id=hours aria-label=Periode><option value=1>1 jam</option><option value=6>6 jam</option><option value=24>24 jam</option><option value=168>7 hari</option></select></div><div class=legend><span class=green id=rx></span><span class=purple id=tx></span></div><canvas id=plot></canvas><small id=hint></small></section>
-<section><h2>Pelanggan teratas</h2><small>Unduh + unggah · Mbps</small><div id=best></div></section></div>
-<section><div class=row><div class=tabs><button id=pp>PPPoE</button><button id=eth>Interface</button></div><input id=q type=search placeholder="Cari pelanggan atau port…"></div><div class=scroll><table><thead><tr><th id=col>Nama</th><th>Status</th><th id=inCol></th><th id=outCol></th><th>Total Mbps</th></tr></thead><tbody id=rows></tbody></table></div></section></div></main></div>
-<dialog id=modal><form id=editor><div class=row><h2 id=editTitle>Tambah MikroTik</h2><button type=button id=closeBtn>✕</button></div>
+<div id=monitor><section id=hw><div><small>MIKROTIK · IDENTITAS</small><b id=identity></b><small id=model></small></div><div><small>CPU</small><b id=cpu></b><progress id=cpuBar max=100></progress></div><div><small>RAM</small><b id=mem></b><progress id=memBar max=100></progress></div><div><small>Suhu</small><b id=temp></b></div><div><small>Uptime SNMP</small><b id=uptime></b></div></section><div class=cards><article><small>PPPoE aktif</small><b id=online></b></article><article><small>Interface aktif</small><b id=interfaces></b></article><article><small>↓ Unduh PPPoE</small><b id=down class=green></b></article><article><small>↑ Unggah PPPoE</small><b id=up class=purple></b></article></div>
+<div class=grid><section id=chartBox><div class=row><div><small id=kind></small><h2 id=target></h2></div><select id=hours aria-label=Periode><option value=1>1 jam</option><option value=6>6 jam</option><option value=24>24 jam</option><option value=168>7 hari</option><option value=720>30 hari</option></select></div><div class=legend><span class=green id=rx></span><span class=purple id=tx></span></div><canvas id=plot></canvas><small id=hint></small></section>
+<section><h2>10 pelanggan teratas</h2><small>Unduh + unggah · Mbps</small><div id=best></div></section></div>
+<section><div class=row><div class=tabs><button id=total>Total PPPoE</button><button id=pp>PPPoE</button><button id=eth>Interface</button></div><input id=q type=search placeholder="Cari pelanggan atau port…"></div><div class=scroll><table><thead><tr><th id=col>Nama</th><th>Status</th><th id=inCol></th><th id=outCol></th><th>Total Mbps</th></tr></thead><tbody id=rows></tbody></table></div></section><section><h2>Perubahan koneksi</h2><small>30 kejadian terakhir sejak pemantauan dimulai · pilih nama untuk melihat grafik</small><div id=logList></div></section></div></main></div>
+<dialog id=settings><form id=change><div class=row><h2>Keamanan akun</h2><button type=button id=cancel>Tutup</button></div><small>admin · Sesi berakhir setelah 30 menit tanpa aktivitas atau maksimal 8 jam.</small><label>Password saat ini<input type=password autocomplete=current-password required id=oldPass></label><label>Password baru · minimal 12 karakter<input type=password minlength=12 autocomplete=new-password required id=newPass></label><label>Ulangi password baru<input id=repeatPass type=password autocomplete=new-password required></label><button class=primary>Ganti password</button><p id=changeMsg role=status></p></form></dialog><dialog id=modal><form id=editor><div class=row><h2 id=editTitle>Tambah MikroTik</h2><button type=button id=closeBtn>✕</button></div>
 <small>SNMP v2c · Hanya baca. Aktifkan SNMP di router terlebih dahulu.</small>
 <label>Nama router<input id=routerName required maxlength=80 placeholder="POP Colomadu"></label>
 <label>Alamat IPv4 privat<input id=host required placeholder="172.16.50.1"></label>
 <label>Port UDP<input id=port required type=number min=1 max=65535 value=161></label>
-<label>Community<input type=password id=community autocomplete=off></label>
+<label>Interval polling<select id=interval><option value=10>10 detik</option><option value=30>30 detik</option><option value=60 selected>60 detik</option><option value=300>5 menit</option></select></label><label>Community<input type=password id=community autocomplete=off></label>
 <label>Awalan nama PPPoE<input id=prefix value=pppoe- required></label>
 <p id=result></p><div class=row><button type=button id=test>Uji SNMP</button><button id=save class=primary>Simpan router</button></div></form></dialog>
 <dialog id=updates>
@@ -40,14 +59,51 @@
 </div></dialog>
 <script>
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}),stamp=t=>new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),sum=p=>p.Rx+p.Tx
+if(location.protocol==='http:'&&!['localhost','127.0.0.1'].includes(location.hostname)){
+ $('enter').disabled=true;$('pass').disabled=true;$('err').textContent='Gunakan HTTPS atau SSH tunnel ke localhost untuk login.'
+}
 let changing=false,logged=false,manage=false,devices=[],id='',editing='',ppp=true,selected='',ports=[],points=[],message='',serial=0,start=0,end=1,storage='',refreshID=0
+const allName='__lintas_ppp_total__'
+let lastActivitySent=0,allPort,interval=60,activeSince=0,lastPoll=0,lastGraph=''
+function theme(dark){document.body.classList.toggle('dark',dark);$('theme').textContent=dark?'☀ Terang':'☾ Gelap';if(logged&&!manage)draw()}
+try{theme(localStorage.getItem('mode')==='dark')}catch{}
+$('theme').onclick=()=>{theme(!document.body.classList.contains('dark'));try{localStorage.setItem('mode',document.body.classList.contains('dark')?'dark':'light')}catch{}}
+for(let evt of ['keydown','pointerdown','wheel'])window.addEventListener(evt,()=>activeSince=Date.now(),{passive:true})
+$('account').onclick=()=>{$('change').reset();$('changeMsg').textContent='';$('settings').showModal()}
+$('cancel').onclick=()=>$('settings').close()
+$('change').onsubmit=async e=>{e.preventDefault()
+ try{if($('newPass').value!==$('repeatPass').value)throw Error('Password tidak sama')
+ await api('password',{Current:$('oldPass').value,Pass:$('newPass').value});$('change').reset();$('changeMsg').className='green';$('changeMsg').textContent='Password berhasil diubah.'
+ }catch(e){$('changeMsg').className='error';$('changeMsg').textContent=e.message}}
+function resources(d,valid){
+ interval=d.Interval||60
+ let h=d.Health||{},s=h.Uptime||0
+ $('identity').textContent=h.Identity||d.Name
+ $('model').textContent=[h.RouterOS?'RouterOS '+h.RouterOS:'',h.Model||''].filter(Boolean).join(' · ')||'Menunggu SNMP'
+ $('uptime').textContent=s?Math.floor(s/86400)+'h '+Math.floor(s%86400/3600)+'j '+Math.floor(s%3600/60)+'m':'—'
+ for(let [n,key] of [['cpu','CPU'],['mem','Memory']]){
+ let v=h[key];$(n).textContent=v==null?'—':v.toFixed(1)+'%';$(n+'Bar').hidden=v==null;$(n+'Bar').value=v||0}
+ $('temp').textContent=h.Temperature==null?'—':h.Temperature.toFixed(1)+' °C'
+ allPort={Name:allName,PPP:true,Valid:valid.length>0,Rx:valid.reduce((n,p)=>n+p.Rx,0),Tx:valid.reduce((n,p)=>n+p.Tx,0)}
+ $('logList').replaceChildren()
+ if(!d.Events?.length)$('logList').textContent='Belum ada perubahan terdeteksi.'
+ for(let e of d.Events||[]){let row=document.createElement('div');row.className='row entry'
+ let time=document.createElement('small');time.textContent=stamp(e.At);row.append(time)
+ let b=document.createElement('button');b.textContent=e.Name;b.onclick=()=>{selected=e.Name;ppp=!e.Status.startsWith('Link');$('q').value='';show();$('chartBox').scrollIntoView({block:'nearest'})};row.append(b)
+ let label=document.createElement('b');label.textContent=e.Status;label.className=['Terputus','Link down'].includes(e.Status)?'danger':'green';row.append(label);$('logList').append(row)}
+}
+$('total').onclick=()=>{ppp=true;selected=allName;$('q').value='';show()}
+$('reload').onclick=()=>{lastGraph='';refresh()}
+
 function gate(change=false){
+ if(!change)lastGraph=''
+ $('settings').close();$('change').reset();$('community').value='';
  logged=false;changing=change;$('updates').close();$('modal').close();$('gate').hidden=false;$('app').hidden=true;$('pass').value=$('confirmPass').value=$('err').textContent=''
  $('userLabel').hidden=change;$('confirmLabel').hidden=!change;$('gTitle').textContent=change?'Ganti password awal':'Masuk ke monitor';$('note').textContent=change?'Gunakan minimal 12 karakter untuk akun admin.':'Panel administrator jaringan';$('pLabel').textContent=change?'Password baru':'Password';$('enter').textContent=change?'Simpan dan lanjutkan':'Masuk'
 }
 async function api(path,obj){
- let r=await fetch('/'+path,{method:obj?'POST':'GET',headers:{'X-Lintas':'1','Content-Type':'application/json'},body:obj?JSON.stringify(obj):undefined})
- if(!r.ok){if(path!=='login'&&(r.status===401||r.status===403))gate(r.status===403);throw Error((await r.text()).trim())}
+ let r=await fetch('/'+path,{method:obj?'POST':'GET',headers:{'X-Lintas':'1','X-Activity':activeSince>lastActivitySent?'1':'0','Content-Type':'application/json'},body:obj?JSON.stringify(obj):undefined})
+ if(!r.ok){if((path!=='login'&&(path!=='password'||!logged))&&(r.status===401||r.status===403))gate(r.status===403);throw Error((await r.text()).trim())}
  if(path.startsWith('history'))storage=r.headers.get('X-Storage')||'MongoDB'
  return r.json()
 }
@@ -57,14 +113,14 @@ $('login').onsubmit=async e=>{e.preventDefault();try{
  if(!changing&&a)return gate(true)
  $('pass').value=$('confirmPass').value='';openApp()
  }catch(e){$('err').textContent=e.message}}
-function openApp(){logged=true;$('gate').hidden=true;$('app').hidden=false;refresh()}
+function openApp(){logged=true;$('err').textContent='';$('gate').hidden=true;$('app').hidden=false;refresh()}
 $('out').onclick=async()=>{try{await api('logout',{});location.reload()}catch(e){$('notice').textContent=e.message}}
 function edit(d={}){
  editing=d.ID||'';$('editTitle').textContent=editing?'Edit MikroTik':'Tambah MikroTik'
- $('routerName').value=d.Name||'';$('host').value=d.Host||'';$('port').value=d.Port||161;$('prefix').value=d.Prefix||'pppoe-';$('community').value='';$('community').placeholder=editing?'Kosongkan jika tetap sama':'Community baca saja';$('result').textContent='';$('modal').showModal()
+ $('routerName').value=d.Name||'';$('host').value=d.Host||'';$('port').value=d.Port||161;$('interval').value=d.Interval||60;$('prefix').value=d.Prefix||'pppoe-';$('community').value='';$('community').placeholder=editing?'Kosongkan jika tetap sama':'Community baca saja';$('result').textContent='';$('modal').showModal()
 }
 $('add').onclick=$('first').onclick=()=>edit();$('closeBtn').onclick=()=>$('modal').close()
-function entry(){return {ID:editing,Name:$('routerName').value.trim(),Host:$('host').value.trim(),Port:+$('port').value,Prefix:$('prefix').value,Community:$('community').value}}
+function entry(){return {Interval:+$('interval').value,ID:editing,Name:$('routerName').value.trim(),Host:$('host').value.trim(),Port:+$('port').value,Prefix:$('prefix').value,Community:$('community').value}}
 async function submit(test){
  if(!$('editor').reportValidity())return
  $('save').disabled=$('test').disabled=true
@@ -81,8 +137,8 @@ $('routers').onclick=()=>{manage=true;render()};$('home').onclick=()=>{manage=fa
 function cell(tr,text,cls=''){let t=tr.insertCell();t.textContent=text;t.className=cls;return t}
 function action(td,text,fn,cls=''){let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=cls;td.append(b)}
 async function refresh(){
- let n=++refreshID
- try{let a=await api('api');if(n!==refreshID||!logged)return;devices=a;render()}
+ lastPoll=Date.now();let n=++refreshID
+ try{let seen=activeSince;let a=await api('api');lastActivitySent=seen;if(n!==refreshID||!logged)return;devices=a;render()}
  catch(e){$('notice').textContent='Gagal memperbarui data · '+e.message}
 }
 function render(){
@@ -90,7 +146,7 @@ function render(){
  $('home').className=manage?'':'active';$('routers').className=manage?'active':''
  $('head').textContent=manage?'Router SNMP':'Ringkasan jaringan'
  $('pick').hidden=manage||!devices.length;$('empty').hidden=!!devices.length;$('manage').hidden=!manage||!devices.length;$('monitor').hidden=manage||!devices.length
- $('detail').textContent=devices.length+' router terdaftar · polling 60 detik'
+ $('detail').textContent=devices.length+' router terdaftar'
  if(!devices.length)return
  if(!devices.some(d=>d.ID===id))switchRouter(devices[0].ID)
  if(manage){
@@ -100,23 +156,24 @@ function render(){
  return}
  $('pick').replaceChildren(...devices.map(d=>new Option(d.Name,d.ID)));$('pick').value=id
  let d=devices.find(d=>d.ID===id);ports=[...(d.Ports||[])].sort((a,b)=>sum(b)-sum(a))
- $('detail').textContent=[d.Host,d.Status,d.DB,'60 detik',ports.length?'Data '+stamp(d.At):'Belum ada data'].join('  ·  ')
+ $('detail').textContent=[d.Host,d.Status,d.DB,(d.Interval||60)+' detik',ports.length?'Data '+stamp(d.At):'Belum ada data'].join('  ·  ')
  let clients=ports.filter(p=>p.PPP&&p.Up),valid=clients.filter(p=>p.Valid),eth=ports.filter(p=>!p.PPP)
+ resources(d,valid)
  if(d.Status!=='Online')$('notice').textContent=d.Status==='Menunggu'?'Menunggu pembacaan SNMP pertama.':'SNMP gagal. Data terakhir mungkin sudah kedaluwarsa. Periksa koneksi di menu Router SNMP.'
  else if(valid.length<clients.length)$('notice').textContent=valid.length+' dari '+clients.length+' pelanggan terukur. Tunggu dua polling sukses untuk menghitung Mbps.'
  $('online').textContent=ports.length?clients.length:'—';$('interfaces').textContent=ports.length?eth.filter(p=>p.Up).length+' / '+eth.length:'—'
  for(let [k,f] of [['down','Tx'],['up','Rx']])$(k).textContent=valid.length?fmt(valid.reduce((n,p)=>n+p[f],0))+' Mbps':'—'
  $('best').replaceChildren();if(!valid.length)$('best').textContent='Belum ada trafik terukur.'
- for(let p of valid.slice(0,5)){
+ for(let p of valid.slice(0,10)){
  let b=document.createElement('button');b.className='rank';b.innerHTML='<span class=row><span></span><b></b></span><i></i>';b.querySelector('span span').textContent=label(p);b.querySelector('b').textContent=fmt(sum(p));b.querySelector('i').style.width=100*sum(p)/(sum(valid[0])||1)+'%';b.onclick=()=>choose(p);$('best').append(b)}
- if(!selected&&!clients.length)ppp=false
+ if(!selected&&clients.length&&ppp)selected=allName;else if(!selected&&!clients.length)ppp=false
  show()
 }
 function label(p){let prefix=devices.find(d=>d.ID===id)?.Prefix||'pppoe-';return p.PPP?p.Name.replace(/^</,'').replace(/>$/,'').slice(prefix.length):p.Name}
 const labels=()=>ppp?['Unduh','Unggah']:['RX','TX']
 function choose(p){selected=p.Name;ppp=p.PPP;show();$('chartBox').scrollIntoView({behavior:'smooth',block:'nearest'})}
 function table(){
- $('pp').className=ppp?'active':'';$('eth').className=ppp?'':'active'
+ $('total').className=selected===allName?'active':''; $('pp').className=ppp&&selected!==allName?'active':'';$('eth').className=ppp?'':'active'
  $('col').textContent=ppp?'Pelanggan':'Interface';$('inCol').textContent=labels()[0]+' Mbps';$('outCol').textContent=labels()[1]+' Mbps'
  let body=$('rows');body.replaceChildren()
  for(let p of ports.filter(p=>p.PPP===ppp&&p.Name.toLowerCase().includes($('q').value.toLowerCase()))){
@@ -127,35 +184,38 @@ function table(){
 }
 function show(){if(!selected)selected=ports.find(p=>p.PPP===ppp)?.Name||'';table();chart()}
 async function chart(){
- let n=++serial,p=ports.find(p=>p.Name===selected),h=+$('hours').value
+ let n=++serial,p=selected===allName?allPort:ports.find(p=>p.Name===selected),h=+$('hours').value
  $('kind').textContent=ppp?'TRAFIK PELANGGAN · Mbps':'TRAFIK INTERFACE · Mbps'
- $('target').textContent=p?label(p):selected?selected+' · tidak aktif':'Belum ada interface'
+ $('target').textContent=selected===allName?'Total PPPoE':p?label(p):selected?selected+' · tidak aktif':'Belum ada interface'
  $('rx').textContent='● '+labels()[0]+' '+(p?.Valid?fmt(ppp?p.Tx:p.Rx):'—')
  $('tx').textContent='● '+labels()[1]+' '+(p?.Valid?fmt(ppp?p.Rx:p.Tx):'—')
+ let period=JSON.stringify([id,selected,h,devices.find(d=>d.ID===id)?.At])
+ if(period===lastGraph&&points.length){draw();return}
+ lastGraph=period
  end=Date.now();start=end-h*3600000;points=[];message=selected?'Memuat grafik…':'Pilih interface';draw()
  if(!selected)return
  try{let a=await api('history?'+new URLSearchParams({id,n:selected,h}));if(n!==serial)return
  points=ppp?a.map(([t,r,x])=>[t,x,r]):a
- message=(storage==='RAM'?'RAM · maksimal 1 jam. ':'')+(points.length?'Arahkan penunjuk untuk melihat rincian.':'Belum ada sampel valid dalam periode ini.')
+ message=(storage==='RAM'?'RAM · maksimal 1 jam. ':h===720?'Rata-rata 30 menit. ':h===168?'Rata-rata 5 menit. ':'')+(points.length?'Arahkan penunjuk untuk melihat rincian.':'Belum ada sampel valid dalam periode ini.')
  }catch(e){if(n!==serial)return;message=e.message}draw()
 }
 function draw(){
  let c=$('plot'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;c.width=w*d;c.height=h*d
  let g=c.getContext('2d');g.scale(d,d);let max=Math.max(1,...points.map(p=>Math.max(p[1],p[2])))*1.1
  const x=t=>52+(w-76)*(t-start)/(end-start),y=v=>12+(h-46)*(1-v/max)
- g.font='11px system-ui';g.fillStyle='#667b91';g.strokeStyle='#e4edf4'
+ g.font='11px system-ui';let dark=document.body.classList.contains('dark');g.fillStyle=dark?'#b1c7dc':'#667b91';g.strokeStyle=dark?'#30475b':'#e4edf4'
  for(let i=0;i<=4;i++){let v=max*i/4;g.fillText(v.toFixed(max<10?2:1),1,y(v)+4);g.beginPath();g.moveTo(52,y(v));g.lineTo(w-24,y(v));g.stroke()}
  g.textAlign='center';let count=w<400?2:4
- for(let i=0;i<=count;i++){let t=start+(end-start)*i/count;g.fillText($('hours').value==='168'?stamp(t).slice(0,6):stamp(t).slice(-5),x(t),h-9)}
- for(let j=1;j<=2;j++){g.beginPath();g.strokeStyle=g.fillStyle=j===1?'#079b88':'#665ada';g.lineWidth=1.8;let last=0
- for(let p of points){let a=x(p[0]),b=y(p[j]);if(p[0]-last>100000){g.moveTo(a,b);g.fillRect(a-1,b-1,2,2)}else g.lineTo(a,b);last=p[0]}g.stroke()}
+ for(let i=0;i<=count;i++){let t=start+(end-start)*i/count;g.fillText(+$('hours').value>=168?stamp(t).slice(0,6):stamp(t).slice(-5),x(t),h-9)}
+ for(let j=1;j<=2;j++){g.beginPath();g.strokeStyle=g.fillStyle=j===1?(dark?'#41e2bc':'#079b88'):(dark?'#afa1ff':'#665ada');g.lineWidth=1.8;let last=0
+ for(let p of points){let a=x(p[0]),b=y(p[j]);if(p[0]-last>Math.max(interval,+$('hours').value===720?1800:+$('hours').value===168?300:0)*1700){g.moveTo(a,b);g.fillRect(a-1,b-1,2,2)}else g.lineTo(a,b);last=p[0]}g.stroke()}
  $('hint').textContent=message
  c.onpointermove=e=>{let t=start+(end-start)*(e.offsetX-52)/(w-76),p=points.reduce((a,b)=>!a||Math.abs(t-b[0])<Math.abs(t-a[0])?b:a,null)
  if(p)$('hint').textContent=stamp(p[0])+' · '+labels()[0]+' '+fmt(p[1])+' · '+labels()[1]+' '+fmt(p[2])+' Mbps'}
  c.onpointerleave=()=>$('hint').textContent=message
 }
 for(let key of ['pp','eth'])$(key).onclick=()=>{ppp=key==='pp';selected='';$('q').value='';show()}
-$('q').oninput=table;$('hours').onchange=chart;window.onresize=()=>{if(logged&&!manage)draw()};setInterval(()=>{if(logged&&!$('modal').open&&!$('updates').open)refresh()},60000)
+$('q').oninput=table;$('hours').onchange=chart;window.onresize=()=>{if(logged&&!manage)draw()};setInterval(()=>{if(logged&&!document.hidden&&!document.querySelector('dialog[open]')&&Date.now()-lastPoll>=Math.min(60,interval)*1000){refresh()}},5000)
 let rel={},waiting=false
 $('done').onclick=()=>$('updates').close()
 $('updates').oncancel=e=>{if(waiting)e.preventDefault()}

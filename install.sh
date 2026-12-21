@@ -40,4 +40,7 @@ systemctl enable lintas-v2
 systemctl restart lintas-v2
 sleep 2
 systemctl is-active lintas-v2
-echo 'Akses melalui SSH tunnel ke 127.0.0.1:8088. Instalasi baru admin/admin. Upgrade V2 tetap memakai password lama.'
+echo 'Akses melalui SSH tunnel ke 127.0.0.1:8088. Instalasi baru menggunakan admin dan kode sekali pakai. Upgrade memakai password lama.'
+if [[ -f /var/lib/lintas-v2/first-login.txt ]]; then
+ echo 'Baca password awal sebagai root dengan cat /var/lib/lintas-v2/first-login.txt lalu segera ganti.'
+fi
