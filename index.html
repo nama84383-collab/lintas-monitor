@@ -90,7 +90,7 @@ dialog{color:var(--ink);width:min(450px,94vw);max-height:90dvh;overflow:auto;box
 <h3>PENGATURAN</h3>
 <button id=github data-icon=sync><span>Pembaruan GitHub</span></button>
 <button id=account data-icon=user><span>Keamanan akun</span></button>
-<div class=foot><button id=out data-icon=exit><span>Keluar</span></button><div>Lintas Monitor · v3.5.0</div></div>
+<div class=foot><button id=out data-icon=exit><span>Keluar</span></button><div>Lintas Monitor · v3.5.1</div></div>
 </nav>
 <div id=shell><header>
 <button class=tool id=menu aria-controls=sidebar aria-label="Buka atau ringkas menu" data-icon=menu></button>
@@ -116,11 +116,11 @@ dialog{color:var(--ink);width:min(450px,94vw);max-height:90dvh;overflow:auto;box
 <dialog id=aliasDialog><form id=aliasForm><h2>Nama dan deskripsi ONU</h2><small>Disimpan di STB. Gunakan indeks PON.ID sesuai tabel SNMP.</small><label>Indeks PON.ID<input id=onuIndex required placeholder="1.12"></label><label>Serial ONU<input id=onuSerial maxlength=100></label><label>Nama lokal<input id=onuName required maxlength=100></label><label>Username PPPoE<input id=onuUser list=pppNames maxlength=100></label><datalist id=pppNames></datalist><p id=aliasError class=error></p><div class=group><button id=cancelONU type=button>Batal</button><button id=removeName type=button class=danger>Hapus nama</button><button class=primary>Simpan</button></div></form></dialog><dialog id=settings><form id=change><div class=row><h2>Keamanan akun</h2><button type=button id=cancel>Tutup</button></div><small>admin · Sesi berakhir setelah 30 menit tanpa aktivitas atau maksimal 8 jam.</small><label>Password saat ini<input type=password autocomplete=current-password required id=oldPass></label><label>Password baru · minimal 12 karakter<input type=password minlength=12 autocomplete=new-password required id=newPass></label><label>Ulangi password baru<input id=repeatPass type=password autocomplete=new-password required></label><button class=primary>Ganti password</button><p id=changeMsg role=status></p></form></dialog><dialog id=modal><form id=editor><div class=row><h2 id=editTitle>Tambah MikroTik</h2><button type=button id=closeBtn>✕</button></div>
 <small>SNMP v2c · Hanya baca. Aktifkan SNMP di perangkat terlebih dahulu.</small>
 <label>Nama perangkat<input id=routerName required maxlength=80 placeholder="POP Colomadu"></label>
-<label>Alamat IPv4 privat<input id=host required placeholder="172.16.50.1"></label>
+<label><span id=hostLabel>Alamat IPv4 privat atau publik</span><input id=host required inputmode=decimal spellcheck=false autocomplete=off aria-describedby=hostHelp placeholder="172.16.50.1"><small id=hostHelp></small></label>
 <label>Port UDP<input id=port required type=number min=1 max=65535 value=161></label>
 <label>Interval polling<select id=interval><option value=10>10 detik</option><option value=30>30 detik</option><option value=60 selected>60 detik</option><option value=300>5 menit</option></select></label><label>Community<input type=password id=community autocomplete=off></label>
 <label>Awalan nama PPPoE<input id=prefix value=pppoe- required></label>
-<p id=result></p><div class=row><button type=button id=test>Uji SNMP</button><button id=save class=primary>Simpan perangkat</button></div></form></dialog>
+<p id=result role=status></p><div class=row><button type=button id=test>Uji SNMP</button><button id=save class=primary>Simpan perangkat</button></div></form></dialog>
 <dialog id=updates>
 <div class=row><h2>Pembaruan GitHub</h2><button id=done aria-label=Tutup>✕</button></div>
 <p class=muted style="margin:12px 0 18px">Rilis stabil · verifikasi SHA-256</p>
@@ -350,7 +350,9 @@ function edit(d={}){
  $('prefix').disabled=editOLT
  for(let option of $('interval').options)option.disabled=editOLT&&+option.value<60
  $('routerName').placeholder=editOLT?'GLOBAL GPON 1 PON':'POP Colomadu'
- $('host').placeholder=editOLT?'IP manajemen OLT':'IP MikroTik'
+ $('host').placeholder=editOLT?'IP manajemen OLT':'IPv4 MikroTik tanpa port'
+ $('hostLabel').textContent=editOLT?'Alamat IPv4 privat':'Alamat IPv4 privat atau publik'
+ $('hostHelp').textContent=editOLT?'Gunakan IP manajemen OLT.':'Untuk IP publik, batasi SNMP ke IP sumber STB. SNMP v2c tidak terenkripsi. Utamakan VPN.'
 
  editing=d.ID||'';$('editTitle').textContent=(editing?'Edit ':'Tambah ')+(editOLT?'OLT GPON':'MikroTik')
  $('routerName').value=d.Name||'';$('host').value=d.Host||'';$('port').value=d.Port||161;$('interval').value=d.Interval||60;$('prefix').value=d.Prefix||'pppoe-';$('community').value='';$('community').placeholder=editing?'Kosongkan jika tetap sama':'Community baca saja';$('result').textContent='';$('modal').showModal()
@@ -359,6 +361,16 @@ $('add').onclick=$('first').onclick=()=>edit();$('closeBtn').onclick=()=>$('moda
 function entry(){return {OLT:editOLT,Interval:+$('interval').value,ID:editing,Name:$('routerName').value.trim(),Host:$('host').value.trim(),Port:+$('port').value,Prefix:$('prefix').value,Community:$('community').value}}
 async function submit(test){
  if(!$('editor').reportValidity())return
+ const host=$('host').value.trim(),parts=host.split('.'),[a,b,c]=parts.map(Number)
+ const privateIP=a===10||a===172&&b>=16&&b<=31||a===192&&b===168
+ const invalid=parts.length!==4||parts.some(n=>!/^(0|[1-9][0-9]{0,2})$/.test(n)||Number(n)>255)
+ const special=a===0||a===127||a>=224||a===169&&b===254||a===100&&b>=64&&b<=127||
+  a===192&&(b===0&&(c===0||c===2)||b===88&&c===99)||a===198&&(b===18||b===19||b===51&&c===100)||a===203&&b===0&&c===113
+ if(invalid||special||editOLT&&!privateIP){
+  $('result').className='error';$('result').textContent=editOLT?'Masukkan IPv4 privat untuk manajemen OLT.':'Masukkan IPv4 privat atau publik MikroTik yang valid tanpa port atau CIDR.'
+  $('host').focus();return
+ }
+ if(!$('routerName').value.trim()){$('result').className='error';$('result').textContent='Isi nama perangkat.';$('routerName').focus();return}
  $('save').disabled=$('test').disabled=true
  let el=$('result');el.className='muted';el.textContent=test?'Membaca interface…':'Menyimpan…'
  try{let r=await api(test?'test':'save',entry())

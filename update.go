@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-var version = "v3.5.0"
+var version = "v3.5.1"
 var repoRE = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$`)
 var versionRE = regexp.MustCompile(`^v(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})$`)
 var digestRE = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)

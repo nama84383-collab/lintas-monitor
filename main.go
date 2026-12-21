@@ -13,7 +13,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"log"
 	"net/http"
-	"net/netip"
 	"os"
 	"sort"
 	"strings"
@@ -367,7 +366,11 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		User, Pass, Tag, Digest, Current string
 	}
 	if r.Method == "POST" {
-		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req) != nil {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
+			if detail, ok := err.(*json.UnmarshalTypeError); ok && (strings.EqualFold(detail.Field, "Port") || strings.EqualFold(detail.Field, "Device.Port")) && (path == "/test" || path == "/save") {
+				fail("Port UDP harus berupa bilangan bulat 1–65535.", 400)
+				return
+			}
 			fail("Data tidak valid", 400)
 			return
 		}
@@ -551,9 +554,20 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		}
 		d.Name = strings.TrimSpace(d.Name)
 		d.Host = strings.TrimSpace(d.Host)
-		ip, e := netip.ParseAddr(d.Host)
-		if e != nil || !ip.Is4() || !ip.IsPrivate() || d.Port == 0 || d.Name == "" || len(d.Name) > 80 {
-			fail("Isi nama, IPv4 privat dan port 1–65535", 400)
+		if d.Name == "" || len(d.Name) > 80 {
+			fail("Isi nama perangkat, maksimal 80 byte.", 400)
+			return
+		}
+		if !validSNMPHost(d.Host, d.OLT) {
+			if d.OLT {
+				fail("Masukkan IPv4 privat untuk manajemen OLT.", 400)
+			} else {
+				fail("Masukkan IPv4 privat atau publik MikroTik yang valid tanpa port atau CIDR.", 400)
+			}
+			return
+		}
+		if d.Port == 0 {
+			fail("Port UDP harus berupa bilangan bulat 1–65535.", 400)
 			return
 		}
 		if d.Community == "" && d.Host == prev.Host && d.Port == prev.Port {

@@ -1,6 +1,10 @@
 # Lintas Persada Monitor V3
 
-Dashboard Go untuk MikroTik dan OLT GLOBAL GPON, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.5-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+Dashboard Go untuk MikroTik dan OLT GLOBAL GPON, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.5.1-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+
+## MikroTik SNMP v3.5.1
+
+Menu Tambah dan Edit MikroTik menerima IPv4 privat maupun publik pada Uji SNMP dan Simpan. Isi alamat tanpa awalan URL, port atau CIDR. Port UDP diisi terpisah. Gunakan community khusus baca dan izinkan hanya alamat sumber STB yang terlihat di router setelah NAT. SNMP v2c tidak mengenkripsi community. Utamakan koneksi lewat VPN. OLT dan NAS RADIUS tetap memerlukan IPv4 privat.
 
 ## RADIUS v3.5.0
 
@@ -43,31 +47,31 @@ Pengujian menggunakan agen UDP simulasi. Belum ada validasi SNMP vendor pada OLT
 
 ## Mulai di V3
 
-- Untuk STB gunakan Lintas-V3.5.zip. Jika mengunduh source langsung dari GitHub, jalankan bash build.sh dahulu pada komputer dengan Go, atau unduh lintas-arm64, lintas-armhf dan SHA256SUMS dari release untuk tag yang sama ke folder instalasi.
+- Untuk STB gunakan Lintas-V3.5.1.zip. Jika mengunduh source langsung dari GitHub, jalankan bash build.sh dahulu pada komputer dengan Go, atau unduh lintas-arm64, lintas-armhf dan SHA256SUMS dari release untuk tag yang sama ke folder instalasi.
 - Pengguna V2 cukup memasang V3 sekali dari ZIP. Installer memakai kembali nama service lintas-v2, folder data, password, URI dan koleksi samples_v2. Cadangkan konfigurasi V2 terlebih dahulu di lokasi privat. Jangan unggah isi /var/lib/lintas-v2 atau /etc/lintas-v2.env. Pada V3 yang sudah berjalan, gunakan menu web untuk update aplikasi.
 - Rilis publik dari repo tepercaya menjadi sumber executable untuk STB. Hanya pemilik repo dan kolaborator tepercaya yang boleh menerbitkan rilis. Aktifkan autentikasi dua faktor dan proteksi tag. SHA-256 memeriksa kecocokan file dengan metadata GitHub, tanpa verifikasi tanda tangan pengembang yang terpisah.
 - Update dari browser mencakup dashboard dan backend Go yang dikompilasi bersama. Perubahan launcher, installer, dependensi OS dan unit systemd membutuhkan pemeliharaan manual. Pertahankan kompatibilitas file konfigurasi dan skema database agar rollback aplikasi tetap memungkinkan.
 
 ## Siapkan GitHub satu kali
 
-Buat repository publik kosong milik sendiri. Ekstrak Lintas-V3.5.zip, buka terminal di dalam folder lintas-v3 yang berisi go.mod. Ganti OWNER dan REPO dengan nama sebenarnya. Pastikan file tersembunyi .github/workflows/release.yml ikut terkirim. Gunakan Git yang sudah terautentikasi dan memiliki izin menulis workflow.
+Buat repository publik kosong milik sendiri. Ekstrak Lintas-V3.5.1.zip, buka terminal di dalam folder lintas-v3 yang berisi go.mod. Ganti OWNER dan REPO dengan nama sebenarnya. Pastikan file tersembunyi .github/workflows/release.yml ikut terkirim. Gunakan Git yang sudah terautentikasi dan memiliki izin menulis workflow.
 
     git init -b main
     git add .
     git status --short
-    git commit -m "Lintas Monitor v3.5.0"
+    git commit -m "Lintas Monitor v3.5.1"
     git remote add origin https://github.com/OWNER/REPO.git
     git push -u origin main
-    git tag v3.5.0
-    git push origin v3.5.0
+    git tag v3.5.1
+    git push origin v3.5.1
 
 Periksa tab Actions hingga pekerjaan build dan publish selesai. Rilis awal memiliki nomor sama dengan aplikasi di ZIP. Setelah aplikasi berubah, commit dan gunakan nomor baru yang lebih tinggi.
 
     git add .
     git commit -m "Perbarui monitor"
     git push
-    git tag v3.5.1
-    git push origin v3.5.1
+    git tag v3.5.2
+    git push origin v3.5.2
 
 Hanya tag stabil vX.Y.Z yang digunakan. Push ke main saja tidak memicu pemasangan. Jangan mengubah tag yang sudah dirilis. Jika workflow gagal, periksa izin GitHub Actions untuk pembuatan release. Nama aset wajib lintas-arm64 dan lintas-armhf. Administrator STB mengikuti repo publik tanpa token. GitHub API yang dibatasi dapat meminta Anda menunggu sebelum mengecek lagi.
 
@@ -89,14 +93,14 @@ Jika sedang memakai V1, simpan konfigurasi lama di tempat aman, kemudian hentika
 
 Kirim dari PowerShell di folder ZIP jika SSH root sudah tersedia.
 
-    scp Lintas-V3.5.zip root@IP_STB:/root/
+    scp Lintas-V3.5.1.zip root@IP_STB:/root/
 
 Di STB sebagai root jalankan
 
     cd /root
     apt update
     apt install -y unzip ca-certificates
-    unzip Lintas-V3.5.zip
+    unzip Lintas-V3.5.1.zip
     cd lintas-v3
     bash install.sh
 
@@ -113,7 +117,7 @@ Akun SSH lain yang mendukung forwarding juga bisa dipakai. Buka http://127.0.0.1
 ## Daftarkan MikroTik
 
 1. Di WinBox buka IP → SNMP. Tinjau akses community lama, batasi akses public sesuai kebutuhan. Buat community unik dengan Addresses IP_STB/32, Read Access aktif dan Write Access mati. Aktifkan SNMP. Pastikan firewall mengizinkan UDP 161 hanya dari alamat pengelola yang diperlukan. Pakai LAN manajemen terisolasi atau VPN, karena v2c tidak terenkripsi. Form web hanya mendaftarkan router ke monitor dan tidak mengubah RouterOS.
-2. Pilih Tambah MikroTik. Isi nama, IPv4 privat (10.x, 172.16–31.x atau 192.168.x), port UDP, community dan awalan nama interface PPPoE. Default pppoe- cocok untuk <pppoe-budi>. Tekan Uji SNMP lalu Simpan router. Saat edit kosongkan community untuk mempertahankannya jika alamat dan port sama. Uji membaca ulang tabel tanpa menyimpan.
+2. Pilih Tambah MikroTik. Isi nama, IPv4 privat atau publik, port UDP, community dan awalan nama interface PPPoE. Default pppoe- cocok untuk <pppoe-budi>. Tekan Uji SNMP lalu Simpan router. Saat edit kosongkan community untuk mempertahankannya jika alamat dan port sama. Uji membaca ulang tabel tanpa menyimpan.
 3. Tunggu dua polling sukses sesuai interval router. Pilih router, klik baris PPPoE atau Interface untuk grafik. Tab Interface memuat interface nonpelanggan termasuk Ethernet, SFP, VLAN dan bridge yang mendukung counter 64-bit. Hindari menjumlahkan bridge dan port fisik karena trafik dapat terhitung ganda.
 4. Pada interface umum RX/TX dari sudut pandang router. Pada PPPoE unduh pelanggan = TX router, unggah = RX. Hanya sesi yang terlihat di SNMP terdaftar. Nama tanpa kurung berawalan pppoe-out dianggap uplink. Data per pelanggan bergantung pada awalan nama. Peringkat memakai total dua arah dari sampel valid. Nilai Mbps adalah rata-rata interval, bukan angka billing. Counter reset dan pergantian indeks menimbulkan celah, reconnect di antara polling dapat luput.
 5. Pilih Router SNMP untuk melihat, mengedit dan menghapus target. Hapus hanya melepas target monitor. Identitas grafik memakai ID router dan ifName lengkap. Gunakan entri baru untuk perangkat pengganti agar histori tidak bercampur. Nama atau IP MikroTik yang berubah dapat diedit pada entri yang sama.
