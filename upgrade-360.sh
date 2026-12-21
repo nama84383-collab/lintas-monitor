@@ -2,6 +2,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
 [[ $EUID == 0 ]] || exit 1
+if ! grep -q "v3.6.0" build.sh;then echo "Gunakan ZIP v3.6.0 untuk upgrade dari v3.5.2."; exit 1;fi
 sha256sum -c SHA256SUMS
 arch=$(dpkg --print-architecture)
 [[ $arch == arm64 || $arch == armhf ]] || exit 1

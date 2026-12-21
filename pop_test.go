@@ -109,6 +109,17 @@ func TestPopLab(t *testing.T) {
 	if changeAccess(a, true) != nil || changeAccess(a, false) != nil {
 		t.Fatal("access")
 	}
+	p := a.Offer
+	p.ID = "newPlan"
+	p.Name = "Home 30"
+	p.Down = 30
+	if p.prepare() != nil || switchPackage(a, p) != nil {
+		t.Fatal("change RADIUS package")
+	}
+	a.Offer = p
+	if changeAccess(a, true) != nil || changeAccess(a, false) != nil {
+		t.Fatal("updated policy")
+	}
 	x := Sample{At: time.Now(), Ports: []Port{{Name: "pppoe-lab", Valid: true, Up: true, PPP: true, Rx: 14, Tx: 7}}}
 	for i := 0; i < 2; i++ {
 		if e := storePoll(context.Background(), trafficDB, "lab", x); e != nil {

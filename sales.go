@@ -9,16 +9,28 @@ import (
 )
 
 type salesSession struct {
-	Name  string
-	Until time.Time
+	Name, Role string
+	Until      time.Time
 }
 
 var salesSessions = map[string]salesSession{}
 
-func salesLogin(w http.ResponseWriter, r *http.Request, name, password string) bool {
+func salesLogin(w http.ResponseWriter, r *http.Request, name, password string) string {
 	var hashes map[string]string
-	if !userPattern.MatchString(name) || len(password) > 72 || json.Unmarshal([]byte(os.Getenv("LP_SALES")), &hashes) != nil || bcrypt.CompareHashAndPassword([]byte(hashes[name]), []byte(password)) != nil {
-		return false
+	if !userPattern.MatchString(name) || len(password) > 72 {
+		return ""
+	}
+	json.Unmarshal([]byte(os.Getenv("LP_SALES")), &hashes)
+	role, hash := "sales", hashes[name]
+	if hash == "" {
+		m, e := readStaff()
+		if e != nil {
+			return ""
+		}
+		role, hash = m[name].Role, m[name].Hash
+	}
+	if role != "sales" && role != "noc" && role != "teknisi" || bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
+		return ""
 	}
 	for k, s := range salesSessions {
 		if time.Now().After(s.Until) || s.Name == name {
@@ -26,11 +38,11 @@ func salesLogin(w http.ResponseWriter, r *http.Request, name, password string) b
 		}
 	}
 	token := key()
-	salesSessions[token] = salesSession{name, time.Now().Add(30 * time.Minute)}
+	salesSessions[token] = salesSession{name, role, time.Now().Add(30 * time.Minute)}
 	http.SetCookie(w, &http.Cookie{Name: "lp2", Value: token, Path: "/", HttpOnly: true, Secure: secureRequest(r), SameSite: http.SameSiteStrictMode})
 	failures = 0
 	next = time.Time{}
-	return true
+	return role
 }
 func salesAllowed(b Book, q Order, name string) bool {
 	if q.Action == "list" {

@@ -362,7 +362,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-	if !allowed(r) {
+	if !(r.Method == "GET" && r.URL.Path == "/") && !allowed(r) {
 		http.Error(w, "Gunakan HTTPS atau SSH tunnel localhost.", 400)
 		return
 	}
@@ -383,15 +383,20 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Radius radiusRequest
-		Order  Order
-		Label  Label
-		Remove bool
+		Finance FinanceRequest
+		Radius  radiusRequest
+		Order   Order
+		Label   Label
+		Remove  bool
 		Device
 		User, Pass, Tag, Digest, Current string
 	}
 	if r.Method == "POST" {
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
+		limit := int64(4096)
+		if path == "/qris" {
+			limit = 360000
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit)).Decode(&req); err != nil {
 			if detail, ok := err.(*json.UnmarshalTypeError); ok && (strings.EqualFold(detail.Field, "Port") || strings.EqualFold(detail.Field, "Device.Port")) && (path == "/test" || path == "/save") {
 				fail("Port UDP harus berupa bilangan bulat 1–65535.", 400)
 				return
@@ -407,14 +412,22 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	reply := func(a any) { json.NewEncoder(w).Encode(a) }
 	mu.Lock()
 	defer mu.Unlock()
+	if path == "/customer-view" {
+		mu.Unlock()
+		defer mu.Lock()
+		customerView(w, req.Finance.Token)
+		return
+	}
 	if path == "/login" {
 		if time.Now().Before(next) {
 			fail("Tunggu sebelum mencoba kembali", 429)
 			return
 		}
-		if req.User != "admin" && cfg.Hash != "" && salesLogin(w, r, req.User, req.Pass) {
-			reply("sales")
-			return
+		if req.User != "admin" && cfg.Hash != "" {
+			if role := salesLogin(w, r, req.User, req.Pass); role != "" {
+				reply(role)
+				return
+			}
 		}
 		if req.User != "admin" || !validPassword(req.Pass) {
 			rejectLogin(w)
@@ -432,12 +445,24 @@ func handler(w http.ResponseWriter, r *http.Request) {
 				delete(salesSessions, c.Value)
 				http.SetCookie(w, &http.Cookie{Name: "lp2", Path: "/", MaxAge: -1})
 				reply(true)
+			case "/tickets":
+				if s.Role == "sales" {
+					fail("Terbatas", 403)
+					return
+				}
+				mu.Unlock()
+				defer mu.Lock()
+				staffTickets(w, req.Finance, s)
 			case "/customers":
+				if s.Role != "sales" {
+					fail("Terbatas", 403)
+					return
+				}
 				mu.Unlock()
 				defer mu.Lock()
 				customerAPI(w, r, req.Order, s.Name)
 			case "/api":
-				reply("sales")
+				reply(s.Role)
 			default:
 				fail("Akses terbatas", 403)
 			}
@@ -491,6 +516,29 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path {
+	case "/existing":
+		mu.Unlock()
+		defer mu.Lock()
+		importAPI(w, req.Order)
+		return
+	case "/gateway":
+		mu.Unlock()
+		defer mu.Lock()
+		v, err := gatewayConfig().info(req.Finance.Action)
+		if err != nil {
+			fail(err.Error(), 400)
+			return
+		}
+		reply(v)
+		return
+	case "/staff":
+		staffAPI(w, req.Finance)
+		return
+	case "/finance", "/qris":
+		mu.Unlock()
+		defer mu.Lock()
+		financeAPI(w, req.Finance, path == "/qris")
+		return
 	case "/radius":
 		mu.Unlock()
 		defer mu.Lock()
@@ -654,6 +702,11 @@ func main() {
 		supervise()
 		return
 	}
+	if err := migrateBook(); err != nil {
+		log.Fatal("Periksa customers.json dan ruang penyimpanan sebelum migrasi")
+	}
+	go monthlyLoop()
+	go gatewayLoop()
 	go policyLoop()
 	startHistory()
 	if os.Getenv("LP_PORTAL") == "1" {

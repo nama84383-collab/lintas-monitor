@@ -70,6 +70,22 @@ dialog{color:var(--ink);width:min(450px,94vw);max-height:90dvh;overflow:auto;box
 #rad .scroll{max-height:43vh;overflow:auto}#radMsg,#radSetup{overflow-wrap:anywhere}
 #rad td button{padding:6px 8px;font-size:12px}#rad td{white-space:nowrap}
 @media(max-width:700px){#radCards{grid-template-columns:1fr 1fr}#rad button{padding:8px 10px}#radSearch{width:100%}}
+#ledger{width:min(1000px,96vw);padding:clamp(14px,3vw,30px)}
+#ledgerBody,#myPortal{display:grid;gap:16px;min-width:0;overflow-wrap:anywhere}
+#ledgerBody>*{min-width:0}
+#ledgerTabs{margin:18px 0 12px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+#ledgerMsg:not(:empty){margin-bottom:16px}
+#ledger .deskRow>div,#myPortal .deskRow>div{max-width:100%}
+#ledger .deskRow small,#myPortal .deskRow small{display:block;margin-top:4px}
+#ledger input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+#ledger form{margin-bottom:15px}
+#myPortal{max-width:760px;margin:4vh auto;padding:20px}
+#ledger img,#myPortal img{max-width:min(340px,95%);margin:auto}
+.moneyGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px}
+.moneyGrid article{padding:17px;box-shadow:none;border-top:3px solid var(--color)}
+.moneyGrid h2{font-size:clamp(18px,2.2vw,25px);margin:8px 0}
+.receipt{border-top:4px solid var(--accent);padding:30px}
+@media print{body:has(#ledger[open])>*:not(#ledger),.noprint,#ledgerMsg,#myPortal button,#ledger button{display:none!important}#ledger[open]{display:block;position:static;max-height:none;overflow:visible;width:100%;border:0;box-shadow:none}#ledger::backdrop{background:none;backdrop-filter:none}#ledger .deskRow{break-inside:avoid}}
 </style>
 <div id=demo hidden>DEMO • Data simulasi. Jangan gunakan kredensial asli.</div>
 <div id=gate><div class=hero><div class=brand><span class=mark><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 14h4l3-9 4 14 3-9 2 4h2"/></svg></span><span>Lintas Persada</span></div><div><h2>Satu layar untuk seluruh jaringan.</h2><p>Pantau trafik MikroTik, sesi PPPoE, dan kondisi ONU dari satu dashboard.</p>
@@ -86,11 +102,22 @@ dialog{color:var(--ink);width:min(450px,94vw);max-height:90dvh;overflow:auto;box
 <button id=routers data-icon=router><span>MikroTik</span><span class=badge id=rc>0</span></button>
 <button id=olts data-icon=olt><span>OLT GPON</span><span class=badge id=oc>0</span></button>
 <button id=radiusMenu data-icon=link><span>RADIUS</span></button>
+<h3>PELANGGAN &amp; KEUANGAN</h3>
 <button id=customers data-icon=users><span>Pelanggan</span></button>
+<button data-finance="Tagihan" data-icon=invoice><span>Billing bulanan</span></button>
+<button data-finance="Langganan" data-icon=sync><span>Langganan</span></button>
+<button data-finance="Pembayaran" data-icon=wallet><span>Pembayaran</span></button>
+<button data-finance="Laporan" data-icon=grid><span>Laporan</span></button>
+<button data-finance="Komisi" data-icon=users><span>Komisi sales</span></button>
+<h3>OPERASIONAL</h3>
+<button data-finance="WhatsApp" data-icon=link><span>WhatsApp</span></button>
+<button data-finance="Tiket" data-icon=invoice><span>Tiket NOC</span></button>
+<button data-finance="Inventaris" data-icon=olt><span>Inventaris</span></button>
 <h3>PENGATURAN</h3>
+<button data-finance="Staf" data-icon=users><span>Akses staf</span></button>
 <button id=github data-icon=sync><span>Pembaruan GitHub</span></button>
 <button id=account data-icon=user><span>Keamanan akun</span></button>
-<div class=foot><button id=out data-icon=exit><span>Keluar</span></button><div>Lintas Monitor · v3.6.0</div></div>
+<div class=foot><button id=out data-icon=exit><span>Keluar</span></button><div>Lintas Monitor · v3.7.0</div></div>
 </nav>
 <div id=shell><header>
 <button class=tool id=menu aria-controls=sidebar aria-label="Buka atau ringkas menu" data-icon=menu></button>
@@ -144,6 +171,8 @@ let lastActivitySent=0,allPort,interval=60,activeSince=0,lastPoll=0,lastGraph=''
 
 const narrow=matchMedia('(max-width:1000px)'),reduce=matchMedia('(prefers-reduced-motion:reduce)')
 const glyphs={
+ invoice:'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6M9 16h3',
+ wallet:'M4 6l13-3v4M4 7h16v13H4zM20 11h-5v5h5',
  menu:'M4 6h16M4 12h16M4 18h16',grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  router:'M3 12h18v8H3z M6 16h.5M10 16h.5M15 16h3M6 12V4M18 12V4',
  olt:'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM6 16v-4h12v4M12 8v4',
@@ -267,7 +296,7 @@ $('total').onclick=()=>{ppp=true;selected=allName;$('q').value='';show()}
 $('reload').onclick=()=>{lastGraph='';refresh()}
 
 function gate(change=false){
- $('rad').close();
+ $('ledger').close();$('rad').close();
  $('desk').close();
  drawer(false);$('inbox').close();$('searchBox').close();
  if(!change)lastGraph=''
@@ -285,6 +314,7 @@ $('login').onsubmit=async e=>{e.preventDefault();try{
  if(changing&&$('confirmPass').value!==$('pass').value)throw Error('Password tidak sama')
  let a=await api(changing?'password':'login',{User:$('user').value,Pass:$('pass').value})
  if(a==='sales')return openSales()
+ if(a==='noc'||a==='teknisi')return openFinance('Tiket','',a)
  if(!changing&&a)return gate(true)
  $('pass').value=$('confirmPass').value='';openApp()
  }catch(e){$('err').textContent=e.message}}
@@ -552,5 +582,5 @@ async function upgrade(mode){
  finally{busy(false)}
 }
 /*customers*/
-api('api').then(v=>v==='sales'?openSales():openApp()).catch(()=>{})
+if(location.hash.startsWith('#pay/'))showCustomerPortal();else api('api').then(v=>v==='sales'?openSales():v==='noc'||v==='teknisi'?openFinance('Tiket','',v):openApp()).catch(()=>{})
 </script></html>

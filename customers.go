@@ -28,13 +28,25 @@ type Subscriber struct {
 	Consent                                                                                                   bool
 }
 type Account struct {
-	Isolated bool
+	External                                                    bool
+	Notify                                                      bool
+	NotifyFrom, CutAt                                           string
+	Monthly, AutoCut, Held                                      bool
+	Grace                                                       int
+	StartMonth, Pending, LastError, AccessHash, AccessUntil, QR string
+	Isolated                                                    bool
 	Subscriber
 	Offer                                   Offer
 	Status, Invoice, Paid, Created, Updated string
 	Revision                                int
 }
 type Book struct {
+	Notices  []Notice
+	Schema   int
+	Bills    []Bill
+	Tickets  []Ticket
+	Assets   []AssetRecord
+	Events   []Audit
 	Offers   []Offer
 	Accounts []Account
 }
@@ -105,6 +117,10 @@ func customerAPI(w http.ResponseWriter, r *http.Request, q Order, sales string) 
 		q.Customer.Sales = sales
 		q.Customer.Commission = 0
 	}
+	if q.Action == "paid" && b.Schema >= 1 {
+		http.Error(w, "Gunakan menu Pembayaran untuk memilih metode", 400)
+		return
+	}
 	if q.Action == "monitor" {
 		json.NewEncoder(w).Encode(monitor(b))
 		return
@@ -114,6 +130,7 @@ func customerAPI(w http.ResponseWriter, r *http.Request, q Order, sales string) 
 			http.Error(w, e.Error(), 400)
 			return
 		}
+		b.capture()
 		if e = writeBook(b); e != nil {
 			http.Error(w, "Gagal menyimpan. Periksa ruang disk dan muat ulang.", 500)
 			return
@@ -127,6 +144,16 @@ func customerAPI(w http.ResponseWriter, r *http.Request, q Order, sales string) 
 			}
 		}
 		b.Accounts = own
+	}
+	b.Notices = nil
+	b.Tickets = nil
+	b.Events = nil
+	b.Assets = nil
+	for i := range b.Accounts {
+		b.Accounts[i].AccessHash = ""
+	}
+	if sales != "" {
+		b.Bills = nil
 	}
 	pops := map[string]POP{}
 	if sales == "" {
@@ -203,6 +230,9 @@ func (b *Book) apply(q Order) error {
 	case "isolate", "restore":
 		if i < 0 {
 			return badPOP
+		}
+		if a.External || a.Held || a.Pending != "" || a.AutoCut {
+			return errors.New("Periksa isolir otomatis di menu Billing dahulu")
 		}
 		want := q.Action == "isolate"
 		if e := changeAccess(a, want); e != nil {

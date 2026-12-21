@@ -30,11 +30,11 @@ async function customerDesk(sales=false){
   let box=$('deskRows'),q=$('deskFilter').value.trim().toLowerCase()
   box.replaceChildren()
   let accounts=data.Accounts.filter(a=>[a.Name,a.Phone,a.Serial,a.Username,a.Invoice,a.Status,a.Sales,a.Offer?.Name].join(' ').toLowerCase().includes(q)).reverse()
-  $('deskCount').textContent=accounts.length+' pelanggan · '+data.Offers.filter(o=>!o.Disabled).length+' paket aktif · '+money(accounts.reduce((n,a)=>n+(a.Invoice&&!a.Paid?a.Offer.Price:0),0))+' belum dibayar'
+  $('deskCount').textContent=accounts.length+' pelanggan · '+data.Offers.filter(o=>!o.Disabled).length+' paket aktif · '+money((sales?accounts.reduce((n,a)=>n+(a.Invoice&&!a.Paid?a.Offer.Price:0),0):tally((data.Bills||[]).filter(v=>!v.Paid&&accounts.some(a=>a.ID===v.Customer)))))+' belum dibayar'
   if(!accounts.length)box.append(el('p',q?'Tidak ada hasil.':'Belum ada pelanggan. '+(!sales&&!data.Offers.length?'Buat paket terlebih dahulu melalui Kelola paket.':'Pilih Tambah Cepat untuk memulai.')))
   for(const a of accounts){
    const row=el('div','','row deskRow'),label=el('div'),actions=el('div','','group')
-   label.append(el('b',a.Name),el('small',[a.Username,a.Offer?.Name,a.POP,a.Status,a.Isolated?"Isolir":"",live[a.ID],a.Invoice?(a.Paid?'Lunas':'Belum lunas'):''].filter(Boolean).join(' · ')))
+   label.append(el('b',a.Name),el('small',[a.Username,a.Offer?.Name,a.POP,a.External?"Impor billing":a.Status,a.Pending||((a.Isolated||a.Held)?"Isolir":""),live[a.ID],a.Invoice?(!sales&&(data.Bills||[]).some(v=>v.Customer===a.ID&&!v.Paid)?'Ada piutang':a.Paid?'Lunas':'Belum lunas'):''].filter(Boolean).join(' · ')))
    action(actions,'Detail',()=>detail(a))
    if(a.Status==='Draf'||(!sales&&a.Status==='Pengajuan'))action(actions,'Lanjutkan',()=>edit(a),'primary')
    row.append(label,actions);box.append(row)
@@ -129,7 +129,7 @@ async function customerDesk(sales=false){
   }
   if(a.Status==='Terdaftar'&&a.Offer.POP){
    tools.append(el('small',[live[a.ID],a.Isolated?'Isolir manual':'',a.Offer.Pool].filter(Boolean).join(' · ')))
-   action(tools,a.Isolated?'Buka isolir':'Isolir',()=>submit(a.Isolated?'restore':'isolate','Ubah akses '+a.Username+' dan putus sesi agar login ulang?'))
+   if(!a.External&&!a.AutoCut)action(tools,a.Isolated?'Buka isolir':'Isolir',()=>submit(a.Isolated?'restore':'isolate','Ubah akses '+a.Username+' dan putus sesi agar login ulang?'))
   }
   if(['Draf','Pengajuan'].includes(a.Status))action(tools,'Hapus',()=>submit('discard','Hapus data ini?'))
   if(a.Status==='Diperiksa'){
@@ -141,7 +141,7 @@ async function customerDesk(sales=false){
    if(!a.Invoice)action(tools,'Buat invoice awal',()=>submit('bill','Terbitkan invoice '+money(a.Offer.Price)+'?'),'primary')
    else{
     action(tools,'Cetak / PDF',()=>window.print())
-    if(!a.Paid)action(tools,'Catat lunas',()=>submit('paid','Sudah menerima pembayaran penuh '+money(a.Offer.Price)+'?'),'primary')
+    action(tools,'Tagihan & pembayaran',()=>{dialog.close();openFinance('Tagihan',a.ID)},'primary')
    }
    if(a.Consent)action(tools,'Buka WhatsApp',()=>window.open('https://wa.me/'+a.Phone+'?text='+encodeURIComponent('Halo '+a.Name+', selamat datang di Lintas Persada. Paket '+a.Offer.Name+' sudah terdaftar.'),'_blank','noopener,noreferrer'))
   }
@@ -158,7 +158,8 @@ async function customerDesk(sales=false){
  $('deskBack').onclick=reload;$('deskExit').textContent=sales?'Keluar':'Tutup'
  $('deskExit').onclick=async()=>{if(sales){try{await api('logout',{})}finally{location.reload()}}else dialog.close()}
  dialog.oncancel=e=>{if(sales||busy)e.preventDefault()}
- dialog.onclose=()=>{form.reset();$('deskRows').replaceChildren();$('deskDetail').replaceChildren();data={Offers:[],Accounts:[]};current={}}
+ let poll=setInterval(()=>{if(!sales&&dialog.open&&!document.hidden&&!$('deskList').hidden&&!busy&&Object.keys(data.POPs||{}).length)$('deskMonitor').click()},60000)
+ dialog.onclose=()=>{clearInterval(poll);form.reset();$('deskRows').replaceChildren();$('deskDetail').replaceChildren();data={Offers:[],Accounts:[]};current={}}
  dialog.showModal();list();reload()
 }
 $('customers').onclick=()=>customerDesk()

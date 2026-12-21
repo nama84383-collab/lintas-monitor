@@ -52,6 +52,7 @@ GRANT USAGE ON SCHEMA public TO lp_radpanel;
 GRANT SELECT ON radacct,radgroupcheck TO lp_radpanel;
 GRANT SELECT(username,reply,authdate) ON radpostauth TO lp_radpanel;
 GRANT SELECT,INSERT ON radgroupreply,radcheck,radreply,lp_signup TO lp_radpanel;
+GRANT UPDATE(plan_name) ON lp_signup TO lp_radpanel;
 GRANT SELECT,INSERT,UPDATE ON nas,radusergroup,lp_access TO lp_radpanel;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO lp_radpanel;
 SQL

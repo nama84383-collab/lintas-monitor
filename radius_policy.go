@@ -30,7 +30,7 @@ func policyLoop() {
 				b, err := readBook()
 				if err == nil {
 					for _, a := range b.Accounts {
-						if a.Offer.Router != name || a.Username != u || a.Status != "Terdaftar" || a.Offer.Mode != "radius" || a.Invoice == "" {
+						if a.External || a.Isolated || a.AutoCut || a.Offer.Router != name || a.Username != u || a.Status != "Terdaftar" || a.Offer.Mode != "radius" || a.Invoice == "" {
 							continue
 						}
 						ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)

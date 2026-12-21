@@ -2,7 +2,7 @@
 set -euo pipefail
 cd -- "$(dirname "$0")"
 sha256sum -c SHA256SUMS
-for f in install*.sh stack/lintas; do bash -n "$f"; done
+for f in install*.sh upgrade-*.sh deploy-*.sh stack/lintas; do bash -n "$f"; done
 python3 demo.py
 python3 - <<'PY'
 from pathlib import Path
@@ -22,7 +22,7 @@ with ZipFile(archive,"w",ZIP_DEFLATED) as z:
 with ZipFile(archive) as z:
     if z.testzip() is not None:
         raise SystemExit("ZIP rusak")
-    for name in ["install-all.sh","stack/lintas","stack/targets.py","stack/health.py","install-radius.sh","radius-signup.sql","SATU-STB.md"]:
+    for name in ["deploy-370.sh","DEPLOY-370.md","finance.go","finance.html","finance.js","install-all.sh","stack/lintas","stack/targets.py","stack/health.py","install-radius.sh","radius-signup.sql","SATU-STB.md"]:
         z.getinfo("lintas-stb/"+name)
 PY
 sha256sum Lintas-STB-All-in-One.zip > Lintas-STB-All-in-One.zip.sha256

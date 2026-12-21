@@ -25,3 +25,7 @@ Lintas-STB-All-in-One.zip.sha256
 *.p12
 *.rsc
 __pycache__/
+
+staff.json*
+qris-*.png
+*.bak

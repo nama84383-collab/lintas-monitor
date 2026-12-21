@@ -24,6 +24,7 @@ def run(args,**kw):
     return subprocess.run(args,check=True,**kw)
 
 def setup():
+    check((base/"traffic.sql").exists(),"Ekstrak seluruh isi paket")
     check(os.geteuid()==0,"Jalankan sebagai root")
     os.umask(0o077)
     cfg=Path('/etc/lintas-v2.env')
