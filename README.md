@@ -1,6 +1,15 @@
 # Lintas Persada Monitor V3
 
-Dashboard Go untuk MikroTik dan OLT GLOBAL GPON, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.2-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+Dashboard Go untuk MikroTik dan OLT GLOBAL GPON, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.3-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
+
+## Dashboard v3.3.0
+
+Tampilan terinspirasi [Clario Dashboard](https://github.com/kaunghtet20s/clario-dashboard), dibuat mandiri dengan HTML, CSS, SVG dan JavaScript yang tertanam di aplikasi Go. STB tidak membutuhkan Node.js atau CDN.
+
+- Gunakan tombol menu untuk meringkas navigasi di desktop atau membukanya di HP. Ikon bulan atau matahari mengganti tema.
+- Tekan Ctrl+K atau klik pencarian untuk menemukan perangkat, pelanggan PPPoE, interface dan ONU dari data yang sudah dimuat.
+- Buka lonceng untuk memeriksa status perangkat dan kejadian. Arahkan penunjuk atau sentuh grafik untuk memeriksa trafik pada waktu tertentu.
+- Tren kecil di kartu muncul setelah halaman menerima beberapa sampel. Riwayat grafik utama tetap memakai RAM atau MongoDB.
 
 ## OLT GPON · v3.2.0
 
@@ -26,31 +35,31 @@ Pengujian menggunakan agen UDP simulasi. Belum ada validasi SNMP vendor pada OLT
 
 ## Mulai di V3
 
-- Untuk STB gunakan Lintas-V3.2.zip. Untuk repository gunakan Lintas-GitHub.zip. Jika mengunduh source langsung dari GitHub, jalankan bash build.sh dahulu pada komputer dengan Go, atau unduh lintas-arm64, lintas-armhf dan SHA256SUMS dari release untuk tag yang sama ke folder instalasi.
+- Untuk STB gunakan Lintas-V3.3.zip. Jika mengunduh source langsung dari GitHub, jalankan bash build.sh dahulu pada komputer dengan Go, atau unduh lintas-arm64, lintas-armhf dan SHA256SUMS dari release untuk tag yang sama ke folder instalasi.
 - Pengguna V2 cukup memasang V3 sekali dari ZIP. Installer memakai kembali nama service lintas-v2, folder data, password, URI dan koleksi samples_v2. Cadangkan konfigurasi V2 terlebih dahulu di lokasi privat. Jangan unggah isi /var/lib/lintas-v2 atau /etc/lintas-v2.env. Pada V3 yang sudah berjalan, gunakan menu web untuk update aplikasi.
 - Rilis publik dari repo tepercaya menjadi sumber executable untuk STB. Hanya pemilik repo dan kolaborator tepercaya yang boleh menerbitkan rilis. Aktifkan autentikasi dua faktor dan proteksi tag. SHA-256 memeriksa kecocokan file dengan metadata GitHub, tanpa verifikasi tanda tangan pengembang yang terpisah.
 - Update dari browser mencakup dashboard dan backend Go yang dikompilasi bersama. Perubahan launcher, installer, dependensi OS dan unit systemd membutuhkan pemeliharaan manual. Pertahankan kompatibilitas file konfigurasi dan skema database agar rollback aplikasi tetap memungkinkan.
 
 ## Siapkan GitHub satu kali
 
-Buat repository publik kosong milik sendiri. Ekstrak Lintas-GitHub.zip, buka terminal di dalam folder lintas-v3 yang berisi go.mod. Ganti OWNER dan REPO dengan nama sebenarnya. Pastikan file tersembunyi .github/workflows/release.yml ikut terkirim. Gunakan Git yang sudah terautentikasi dan memiliki izin menulis workflow.
+Buat repository publik kosong milik sendiri. Ekstrak Lintas-V3.3.zip, buka terminal di dalam folder lintas-v3 yang berisi go.mod. Ganti OWNER dan REPO dengan nama sebenarnya. Pastikan file tersembunyi .github/workflows/release.yml ikut terkirim. Gunakan Git yang sudah terautentikasi dan memiliki izin menulis workflow.
 
     git init -b main
     git add .
     git status --short
-    git commit -m "Lintas Monitor v3.2.0"
+    git commit -m "Lintas Monitor v3.3.0"
     git remote add origin https://github.com/OWNER/REPO.git
     git push -u origin main
-    git tag v3.2.0
-    git push origin v3.2.0
+    git tag v3.3.0
+    git push origin v3.3.0
 
 Periksa tab Actions hingga pekerjaan build dan publish selesai. Rilis awal memiliki nomor sama dengan aplikasi di ZIP. Setelah aplikasi berubah, commit dan gunakan nomor baru yang lebih tinggi.
 
     git add .
     git commit -m "Perbarui monitor"
     git push
-    git tag v3.2.1
-    git push origin v3.2.1
+    git tag v3.3.1
+    git push origin v3.3.1
 
 Hanya tag stabil vX.Y.Z yang digunakan. Push ke main saja tidak memicu pemasangan. Jangan mengubah tag yang sudah dirilis. Jika workflow gagal, periksa izin GitHub Actions untuk pembuatan release. Nama aset wajib lintas-arm64 dan lintas-armhf. Administrator STB mengikuti repo publik tanpa token. GitHub API yang dibatasi dapat meminta Anda menunggu sebelum mengecek lagi.
 
@@ -72,14 +81,14 @@ Jika sedang memakai V1, simpan konfigurasi lama di tempat aman, kemudian hentika
 
 Kirim dari PowerShell di folder ZIP jika SSH root sudah tersedia.
 
-    scp Lintas-V3.2.zip root@IP_STB:/root/
+    scp Lintas-V3.3.zip root@IP_STB:/root/
 
 Di STB sebagai root jalankan
 
     cd /root
     apt update
     apt install -y unzip ca-certificates
-    unzip Lintas-V3.2.zip
+    unzip Lintas-V3.3.zip
     cd lintas-v3
     bash install.sh
 
