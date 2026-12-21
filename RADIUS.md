@@ -15,6 +15,10 @@ Masuk sebagai **Admin → RADIUS**. Menu tetap muncul saat belum ada database. S
 
 Update aplikasi melalui dashboard mengganti binary saja. Script pemasangan dan berkas SQL berada di ZIP atau checkout Git. Jangan menjalankan ulang install.sh pada layanan V3 yang sudah aktif. Cadangkan data, konfigurasi layanan dan PostgreSQL sebelum perubahan. Rollback aplikasi tidak memulihkan grup SQL, sesi atau konfigurasi FreeRADIUS.
 
+## Instalasi satu perintah
+
+Untuk panel dan server lokal dalam satu grup systemd gunakan [SATU-STB.md](SATU-STB.md). Petunjuk di bawah untuk memasang server terpisah tanpa target gabungan.
+
 ## STB baru tanpa FreeRADIUS dan tanpa LP_TARGETS
 
 Khusus Debian 12 Bookworm dengan Lintas sudah terpasang dan systemd. Batasi akses UDP 1812 dan 1813 pada firewall ke NAS tepercaya melalui LAN atau VPN terlebih dahulu. Pastikan ruang disk dan RAM tersedia. Script menginstal paket PostgreSQL, FreeRADIUS dan radclient, membuat database baru lp_radius serta dua akun layanan dan merestart layanan Lintas. Jalankan pada waktu pemeliharaan. Belum diuji end-to-end pada STB fisik.

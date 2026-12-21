@@ -2,6 +2,10 @@
 
 Dashboard Go untuk MikroTik dan OLT GLOBAL GPON, SNMP v2c dan histori MongoDB opsional. File Lintas-V3.5.1-Demo.html adalah simulasi lokal mandiri. Gunakan admin / admin pada demo, tanpa kredensial asli. Demo tidak melakukan koneksi SNMP dan perubahan hilang saat dimuat ulang.
 
+## Satu STB untuk billing dan FreeRADIUS
+
+[SATU-STB.md](SATU-STB.md) menjelaskan paket gabungan. Jalankan `bash install-all.sh` di Debian Bookworm ARM untuk instalasi baru dari ZIP lengkap atau menambahkan FreeRADIUS lokal ke panel yang sudah ada. Jika semuanya sudah terhubung, gunakan `bash install-all.sh --existing`. Setelah pemasangan, gunakan `lintas start` dan `lintas status`. Pembaruan panel saja tidak memasang layanan sistem.
+
 ## MikroTik SNMP v3.5.1
 
 Menu Tambah dan Edit MikroTik menerima IPv4 privat maupun publik pada Uji SNMP dan Simpan. Isi alamat tanpa awalan URL, port atau CIDR. Port UDP diisi terpisah. Gunakan community khusus baca dan izinkan hanya alamat sumber STB yang terlihat di router setelah NAT. SNMP v2c tidak mengenkripsi community. Utamakan koneksi lewat VPN. OLT dan NAS RADIUS tetap memerlukan IPv4 privat.

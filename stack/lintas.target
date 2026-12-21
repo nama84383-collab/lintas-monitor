@@ -1,0 +1,7 @@
+[Unit]
+Description=Lintas Persada Billing, PostgreSQL and FreeRADIUS
+Wants=postgresql.service freeradius.service lintas-v2.service
+After=postgresql.service freeradius.service lintas-v2.service
+
+[Install]
+WantedBy=multi-user.target

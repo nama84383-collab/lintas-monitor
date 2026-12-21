@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+case "${1:-status}" in
+  start|restart|stop)
+    [[ $EUID == 0 ]] || { echo 'Jalankan sebagai root.'; exit 1; }
+    systemctl "$1" lintas.target
+    if [[ $1 == stop ]]; then
+      echo 'Panel dan FreeRADIUS dihentikan. PostgreSQL tetap berjalan.'
+      exit 0
+    fi
+    ;;
+  status) ;;
+  *) echo 'lintas start | status | restart | stop'; exit 2 ;;
+esac
+rc=0
+for unit in postgresql.service freeradius.service lintas-v2.service lintas.target; do
+  state=$(systemctl is-active "$unit" || :)
+  printf '%-24s %s\n' "$unit" "$state"
+  [[ $state == active ]] || rc=1
+done
+if pg_isready -q -h 127.0.0.1 -p 5432 -t 3;then
+  echo 'PostgreSQL 5432          menerima koneksi'
+else
+  echo 'PostgreSQL 5432          tidak merespons'; rc=1
+fi
+python3 -I /usr/local/lib/lintas/health.py || rc=1
+exit "$rc"
