@@ -359,6 +359,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
+		Order  Order
 		Label  Label
 		Remove bool
 		Device
@@ -382,6 +383,10 @@ func handler(w http.ResponseWriter, r *http.Request) {
 			fail("Tunggu sebelum mencoba kembali", 429)
 			return
 		}
+		if req.User != "admin" && cfg.Hash != "" && salesLogin(w, r, req.User, req.Pass) {
+			reply("sales")
+			return
+		}
 		if req.User != "admin" || !validPassword(req.Pass) {
 			rejectLogin(w)
 			return
@@ -391,6 +396,25 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, e := r.Cookie("lp2")
+	if e == nil && cfg.Hash != "" {
+		if s, ok := salesSessions[c.Value]; ok && time.Now().Before(s.Until) {
+			switch path {
+			case "/logout":
+				delete(salesSessions, c.Value)
+				http.SetCookie(w, &http.Cookie{Name: "lp2", Path: "/", MaxAge: -1})
+				reply(true)
+			case "/customers":
+				mu.Unlock()
+				defer mu.Lock()
+				customerAPI(w, r, req.Order, s.Name)
+			case "/api":
+				reply("sales")
+			default:
+				fail("Akses terbatas", 403)
+			}
+			return
+		}
+	}
 	if e != nil || session == "" || c.Value != session || time.Now().After(until) || time.Now().After(idle) {
 		fail("Silakan login", 401)
 		return
@@ -438,6 +462,11 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path {
+	case "/customers":
+		mu.Unlock()
+		defer mu.Lock()
+		customerAPI(w, r, req.Order, "")
+		return
 	case "/version", "/check", "/apply", "/rollback":
 		mu.Unlock()
 		update(w, r, req.Tag, req.Digest)
@@ -571,6 +600,11 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	reply(d.ID)
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "sales-hash" {
+		salesHash()
+		return
+	}
+	loadTargets()
 	if len(os.Args) == 2 && os.Args[1] == "supervise" {
 		supervise()
 		return

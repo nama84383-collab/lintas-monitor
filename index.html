@@ -46,12 +46,29 @@ dialog{color:var(--ink);width:min(450px,94vw);max-height:90dvh;overflow:auto;box
 @media(max-width:800px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}#hw{grid-template-columns:1fr 1fr}#hw>div:first-child{grid-column:span 2}#hw>div{padding:0;border:none}.tools .profile span:last-child,kbd{display:none}header{gap:9px}.tools{gap:2px}.tools .profile{padding-left:7px}.search{max-width:none}}
 @media(max-width:580px){main{padding:18px 12px}header{padding:0 12px;height:61px}.search span{font-size:0}.search span:after{content:'Cari…';font-size:13px}.search{padding:8px}.icon{width:18px;height:18px}.tools .tool{width:32px}section,article{padding:14px;border-radius:14px}.cards{gap:10px}article b{font-size:21px}article .mini{right:10px;top:17px}article .tile{width:34px;height:34px}article small{font-size:12px}h1{font-size:22px}h2{font-size:16px}.tabs button{padding:7px 8px;font-size:12px}#q,#filterONU{width:100%}#pick{max-width:46vw}main>.row>.group{width:100%}#pick{flex:1}canvas{height:191px}.legend{font-size:12px}#demo{font-size:11px}.group button{padding:9px 10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+#desk{width:min(880px,96vw);padding:clamp(14px,3vw,28px)}
+#desk>div:first-child{padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:18px}
+#desk h2{margin:5px 0 0}#desk small,#deskCount{color:var(--dim)}
+#desk input,#desk select,#desk label{min-width:0;max-width:100%}
+#deskFilter{width:min(305px,100%)}
+#deskSummary,#deskDetail article{padding:14px;background:var(--tint);border-radius:12px;color:var(--ink);overflow-wrap:anywhere}
+#desk summary{cursor:pointer;font-weight:600;color:var(--accent);margin-bottom:10px}
+#desk button{white-space:normal}
+.deskGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.deskRow{padding:15px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.deskRow>div{min-width:0}
+.deskRow small{display:block;margin-top:5px}
+#deskMsg{margin-bottom:0;overflow-wrap:anywhere}
+#deskDetail article{margin-bottom:15px}
+#deskForm>small{font-weight:700;letter-spacing:.08em}
+@media(max-width:580px){.deskGrid{grid-template-columns:minmax(0,1fr)}#desk{max-height:96dvh}.deskRow{gap:7px}}
+@media print{body:has(#desk[open])>*:not(#desk){display:none!important}#desk{position:static;width:100%;max-height:none;overflow:visible;box-shadow:none;border:0}#desk button,#deskMsg,#deskDetail>.group{display:none!important}#desk::backdrop{background:white}}
 </style>
 <div id=demo hidden>DEMO • Data simulasi. Jangan gunakan kredensial asli.</div>
 <div id=gate><div class=hero><div class=brand><span class=mark><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 14h4l3-9 4 14 3-9 2 4h2"/></svg></span><span>Lintas Persada</span></div><div><h2>Satu layar untuk seluruh jaringan.</h2><p>Pantau trafik MikroTik, sesi PPPoE, dan kondisi ONU dari satu dashboard.</p>
 <svg class=network viewBox="0 0 410 105" fill="none" aria-hidden="true"><path stroke="#ffffff45" stroke-width="1.5" d="M0 72H410M0 33H410M58 0V105M157 0V105M256 0V105M355 0V105" stroke-dasharray="3 6"/><path d="M0 87C32 87 30 33 58 33S119 72 157 72 215 14 256 14 311 60 355 60 385 24 410 24" stroke="white" stroke-width="3"/><path d="M0 54Q22 55 58 75T157 43 256 72 355 33T410 49" stroke="#b9b8ff" stroke-width="2"/><g fill="white" stroke="#b6acff" stroke-width="3"><circle cx="58" cy="33" r="5"/><circle cx="157" cy="72" r="5"/><circle cx="256" cy="14" r="5"/><circle cx="355" cy="60" r="5"/></g></svg></div>
 <small>LINTAS PERSADA　 /　 NETWORK MONITOR</small></div>
-<form id=login class=login><div class=brand><span class=mark><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 14h4l3-9 4 14 3-9 2 4h2"/></svg></span><span>Lintas Persada</span></div><h1 id=gTitle>Masuk ke monitor</h1><small id=note>Panel administrator jaringan</small>
+<form id=login class=login><div class=brand><span class=mark><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 14h4l3-9 4 14 3-9 2 4h2"/></svg></span><span>Lintas Persada</span></div><h1 id=gTitle>Masuk ke monitor</h1><small id=note>Akses Admin dan Sales</small>
 <label id=userLabel>Username<input id=user value=admin autocomplete=username required></label>
 <label><span id=pLabel>Password</span><input id=pass type=password autocomplete=current-password required></label>
 <label id=confirmLabel hidden>Ulangi password baru<input id=confirmPass type=password autocomplete=new-password></label>
@@ -61,10 +78,11 @@ dialog{color:var(--ink);width:min(450px,94vw);max-height:90dvh;overflow:auto;box
 <button id=home data-icon=grid><span>Ringkasan</span></button>
 <button id=routers data-icon=router><span>MikroTik</span><span class=badge id=rc>0</span></button>
 <button id=olts data-icon=olt><span>OLT GPON</span><span class=badge id=oc>0</span></button>
+<button id=customers data-icon=users><span>Pelanggan</span></button>
 <h3>PENGATURAN</h3>
 <button id=github data-icon=sync><span>Pembaruan GitHub</span></button>
 <button id=account data-icon=user><span>Keamanan akun</span></button>
-<div class=foot><button id=out data-icon=exit><span>Keluar</span></button><div>Lintas Monitor · v3.3.0</div></div>
+<div class=foot><button id=out data-icon=exit><span>Keluar</span></button><div>Lintas Monitor · v3.4.0</div></div>
 </nav>
 <div id=shell><header>
 <button class=tool id=menu aria-controls=sidebar aria-label="Buka atau ringkas menu" data-icon=menu></button>
@@ -84,6 +102,7 @@ dialog{color:var(--ink);width:min(450px,94vw);max-height:90dvh;overflow:auto;box
 <div class=grid><section id=chartBox><div class=row><div><small id=kind></small><h2 id=target></h2></div><select id=hours aria-label=Periode><option value=1>1 jam</option><option value=6>6 jam</option><option value=24>24 jam</option><option value=168>7 hari</option><option value=720>30 hari</option></select></div><div class=legend><span class=green id=rx></span><span class=purple id=tx></span></div><div class=chart><canvas id=plot aria-label="Grafik trafik dalam Mbps"></canvas><i hidden id=marker style="position:absolute;top:8px;bottom:30px;border-left:1px dashed var(--accent);pointer-events:none"></i><div hidden id=tip></div></div><small id=hint></small></section>
 <section><h2>10 pelanggan teratas</h2><small>Unduh + unggah · Mbps</small><div id=best></div></section></div>
 <section><div class=row><div class=tabs><button id=total>Total PPPoE</button><button id=pp>PPPoE</button><button id=eth>Interface</button></div><input id=q type=search placeholder="Cari pelanggan atau port…"></div><div class=scroll><table><thead><tr><th id=col>Nama</th><th>Status</th><th id=inCol></th><th id=outCol></th><th>Total Mbps</th></tr></thead><tbody id=rows></tbody></table></div></section><section><h2>Perubahan koneksi</h2><small>30 kejadian terakhir sejak pemantauan dimulai · pilih nama untuk melihat grafik</small><div id=logList></div></section></div></main></div></div>
+<!--customers-->
 <dialog id=searchBox><div class=row><h2>Pencarian jaringan</h2><button data-close>Tutup</button></div><input id=finder type=search placeholder="Nama perangkat, PPPoE, port, atau serial ONU"><div id=results></div></dialog>
 <dialog id=inbox><div class=row><h2>Notifikasi jaringan</h2><button data-close>Tutup</button></div><div id=activityList></div></dialog>
 <dialog id=aliasDialog><form id=aliasForm><h2>Nama dan deskripsi ONU</h2><small>Disimpan di STB. Gunakan indeks PON.ID sesuai tabel SNMP.</small><label>Indeks PON.ID<input id=onuIndex required placeholder="1.12"></label><label>Serial ONU<input id=onuSerial maxlength=100></label><label>Nama lokal<input id=onuName required maxlength=100></label><label>Username PPPoE<input id=onuUser list=pppNames maxlength=100></label><datalist id=pppNames></datalist><p id=aliasError class=error></p><div class=group><button id=cancelONU type=button>Batal</button><button id=removeName type=button class=danger>Hapus nama</button><button class=primary>Simpan</button></div></form></dialog><dialog id=settings><form id=change><div class=row><h2>Keamanan akun</h2><button type=button id=cancel>Tutup</button></div><small>admin · Sesi berakhir setelah 30 menit tanpa aktivitas atau maksimal 8 jam.</small><label>Password saat ini<input type=password autocomplete=current-password required id=oldPass></label><label>Password baru · minimal 12 karakter<input type=password minlength=12 autocomplete=new-password required id=newPass></label><label>Ulangi password baru<input id=repeatPass type=password autocomplete=new-password required></label><button class=primary>Ganti password</button><p id=changeMsg role=status></p></form></dialog><dialog id=modal><form id=editor><div class=row><h2 id=editTitle>Tambah MikroTik</h2><button type=button id=closeBtn>✕</button></div>
@@ -240,11 +259,12 @@ $('total').onclick=()=>{ppp=true;selected=allName;$('q').value='';show()}
 $('reload').onclick=()=>{lastGraph='';refresh()}
 
 function gate(change=false){
+ $('desk').close();
  drawer(false);$('inbox').close();$('searchBox').close();
  if(!change)lastGraph=''
  $('aliasDialog').close();$('settings').close();$('change').reset();$('community').value='';
  logged=false;changing=change;$('updates').close();$('modal').close();$('gate').hidden=false;$('app').hidden=true;$('pass').value=$('confirmPass').value=$('err').textContent=''
- $('userLabel').hidden=change;$('confirmLabel').hidden=!change;$('gTitle').textContent=change?'Ganti password awal':'Masuk ke monitor';$('note').textContent=change?'Gunakan minimal 12 karakter untuk akun admin.':'Panel administrator jaringan';$('pLabel').textContent=change?'Password baru':'Password';$('enter').textContent=change?'Simpan dan lanjutkan':'Masuk'
+ $('userLabel').hidden=change;$('confirmLabel').hidden=!change;$('gTitle').textContent=change?'Ganti password awal':'Masuk ke monitor';$('note').textContent=change?'Gunakan minimal 12 karakter untuk akun admin.':'Akses Admin dan Sales';$('pLabel').textContent=change?'Password baru':'Password';$('enter').textContent=change?'Simpan dan lanjutkan':'Masuk'
 }
 async function api(path,obj){
  let r=await fetch('/'+path,{method:obj?'POST':'GET',headers:{'X-Lintas':'1','X-Activity':activeSince>lastActivitySent?'1':'0','Content-Type':'application/json'},body:obj?JSON.stringify(obj):undefined})
@@ -255,6 +275,7 @@ async function api(path,obj){
 $('login').onsubmit=async e=>{e.preventDefault();try{
  if(changing&&$('confirmPass').value!==$('pass').value)throw Error('Password tidak sama')
  let a=await api(changing?'password':'login',{User:$('user').value,Pass:$('pass').value})
+ if(a==='sales')return openSales()
  if(!changing&&a)return gate(true)
  $('pass').value=$('confirmPass').value='';openApp()
  }catch(e){$('err').textContent=e.message}}
@@ -509,5 +530,6 @@ async function upgrade(mode){
  }catch(e){msg.className='error';msg.textContent=e.message;$('apply').hidden=true}
  finally{busy(false)}
 }
-api('api').then(openApp).catch(()=>{})
+/*customers*/
+api('api').then(v=>v==='sales'?openSales():openApp()).catch(()=>{})
 </script></html>

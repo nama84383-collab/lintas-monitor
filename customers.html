@@ -1,0 +1,51 @@
+<dialog id="desk">
+<div class="row"><div><small>LINTAS PERSADA　 /　 BILLING</small><h2 id="deskTitle">Pelanggan</h2></div><div class="group"><button id="deskBack">Kembali</button><button id="deskExit">Tutup</button></div></div>
+<div id="deskList">
+<div class="row"><input type="search" id="deskFilter" placeholder="Nama, nomor, PPPoE, ONU…" aria-label="Cari pelanggan"><div class="group"><button id="deskPlans">Kelola paket</button><button id="deskNew" class="primary">＋ Tambah Cepat</button></div></div>
+<p id="deskCount"></p><div id="deskRows"></div>
+</div>
+<div id="deskCatalog" hidden>
+<form id="offerForm"><div class="deskGrid">
+<label>Nama paket<input name="Name" required maxlength="80" placeholder="Rumah 20 Mbps"></label>
+<label>Harga per bulan (Rp)<input name="Price" required type="number" min="1" max="1000000000" placeholder="150000"></label>
+<label>Autentikasi<select name="Mode"><option value="lokal">MikroTik lokal</option><option value="radius">FreeRADIUS</option></select></label>
+<label>Kode server<input name="Router" maxlength="50" required placeholder="pop1"></label>
+<label>Profil atau grup<input name="Profile" required maxlength="64" placeholder="rumah20"></label></div>
+<small>Gunakan kode server LP_TARGETS di STB. Profil atau grup harus sudah tersedia sebelum aktivasi.</small>
+<button class="primary">Simpan paket</button></form><div id="deskOffers"></div></div>
+<form id="deskForm" hidden autocomplete="off">
+<small>01　 /　 IDENTITAS PELANGGAN</small>
+<div class="deskGrid">
+<label>Nama lengkap<input name="Name" required maxlength="100"></label>
+<label>WhatsApp<input name="Phone" type="tel" required maxlength="24" placeholder="08…"></label>
+<label>Alamat<input name="Address" maxlength="160"></label>
+<label>Email<input name="Email" type="email" maxlength="100"></label>
+</div>
+<label class="group"><input type="checkbox" name="Consent" style="width:auto">Pelanggan setuju menerima pesan WhatsApp</label>
+<small>02　 /　 LANGGANAN</small>
+<div class="deskGrid">
+<label>Paket internet<select name="PlanID"></select></label>
+<label>Jatuh tempo pertama<input type="date" name="Due"></label>
+<label>Username PPPoE<input name="Username" maxlength="63" autocapitalize="none"></label>
+<label>IP statis (opsional)<input name="IP" maxlength="15"></label>
+</div>
+<div id="deskSummary"></div>
+<details><summary>Jaringan, sales dan catatan</summary>
+<div class="deskGrid">
+<label>POP<input name="POP" maxlength="48"></label>
+<label>OLT<input name="OLT" list="oltNames" maxlength="64"></label>
+<datalist id="oltNames"></datalist>
+<label>PON<input name="PON" maxlength="20"></label>
+<label>ODP<input name="ODP" maxlength="48"></label>
+<label>Port ODP<input name="Port" maxlength="12"></label>
+<label>Serial ONU<input name="Serial" maxlength="48"></label>
+<label>Sales<input name="Sales" maxlength="60"></label>
+<label>Komisi (Rp)<input name="Commission" min="0" max="1000000000" type="number"></label>
+<label>Catatan<input name="Note" maxlength="180"></label>
+</div></details>
+<label id="deskPassword">Password PPPoE saat aktivasi<input id="deskSecret" type="password" autocomplete="new-password" minlength="8" maxlength="64" placeholder="Tidak disimpan di daftar pelanggan"></label>
+<div class="group"><button id="deskDraft" value="draft">Simpan draf</button><button id="deskSubmit" value="submit">Ajukan pemasangan</button><button id="deskActivate" value="activate">Aktifkan paket</button><button id="deskInvoice" value="invoice" class="primary">Aktifkan + invoice</button></div>
+</form>
+<div id="deskDetail" hidden></div>
+<p id="deskMsg" role="status"></p>
+</dialog>

@@ -1,8 +1,25 @@
 from pathlib import Path
-s=Path('index.html').read_text()
+s=Path('index.html').read_text().replace('<!--customers-->',Path('customers.html').read_text()).replace('/*customers*/',Path('customers.js').read_text().replace('if(a.Consent)','if(false)'))
 s=s[:s.index('async function api')] + """
 $('demo').hidden=false
-let auth=false,ver='v3.3.0',prev=''
+let auth=false,ver='v3.4.0',prev=''
+let book={Offers:[{ID:'demo-offer',Name:'Rumah 20 Mbps',Profile:'rumah20',Price:150000,Router:'pop1',Mode:'lokal'}],Accounts:[]}
+function simulate(q){
+ let a=q.Customer||{},i=book.Accounts.findIndex(x=>x.ID===a.ID),v=book.Accounts[i],k=q.Action
+ if(k==='offer')book.Offers.push({...q.Offer,ID:String(Date.now())})
+ else if(k==='toggle')book.Offers.find(o=>o.ID===q.Offer.ID).Disabled=q.Offer.Disabled
+ else if(k==='discard')book.Accounts.splice(i,1)
+ else if(k==='bill')v.Invoice='DEMO-'+Date.now()
+ else if(k==='paid')v.Paid=new Date().toLocaleDateString('id-ID')
+ else if(k!=='list'){
+  let offer=book.Offers.find(o=>o.ID===a.PlanID&&!o.Disabled)
+  if(k!=='draft'&&(!offer||!a.Username||!a.Address||!a.Due))throw Error('Lengkapi paket, username, alamat dan jatuh tempo.')
+  if(a.Username&&book.Accounts.some(x=>x.ID!==a.ID&&x.Username===a.Username))throw Error('Username sudah dipakai.')
+  let row={...a,Offer:offer,Status:k==='draft'?'Draf':k==='submit'?'Pengajuan':'Terdaftar',Invoice:k==='invoice'?'DEMO-'+Date.now():''}
+  if(v)book.Accounts[i]=row;else book.Accounts.push(row)
+ }
+ return book
+}
 function generate(d){
 if(d.OLT)return {...d,Community:'',Interval:60,Status:'Online',DB:'Simulasi',At:Date.now(),Health:{Identity:'POP Demo',Model:'V1600GS',Uptime:94324},Ports:['GPON0/1','GE0/1','GE0/2'].map((Name,i)=>({Name,Up:i<2,Valid:i<2,Rx:i?145:29,Tx:i?29:145})),Optical:{Total:4,Online:3,Rows:Array.from({length:4},(_,i)=>({Index:'1.'+(i+1),Description:'Rumah '+(i+1),Serial:'DEMO000'+i,Status:i===3?'Offline':'Online',RX:i===3?'':(-19.6-i)+' dBm',TX:i===3?'':'2.1 dBm'}))}}
 
@@ -14,9 +31,10 @@ simulated.push(generate({OLT:true,ID:'olt',Host:'192.168.1.8',Name:'GLOBAL GPON 
 async function api(path,obj){
  if(path==='login'&&obj.User==='admin'&&obj.Pass==='admin'){auth=true;return false}
  if(!auth)throw Error('Demo menggunakan admin / admin')
+ if(path==='customers')return simulate(obj.Order)
  if(['version','check','apply','rollback'].includes(path)){
  if(path==='apply'||path==='rollback'){prev=ver;ver=obj.Tag;return {Simulation:true}}
- return {Version:ver,Previous:prev,Repo:'contoh/lintas-monitor',Arch:'arm64',Enabled:true,Latest:path==='check'?'v3.4.0':'',New:path==='check'&&ver==='v3.3.0',Note:'Simulasi GitHub · tanpa unduhan.'}
+ return {Version:ver,Previous:prev,Repo:'contoh/lintas-monitor',Arch:'arm64',Enabled:true,Latest:path==='check'?'v3.5.0':'',New:path==='check'&&ver==='v3.4.0',Note:'Simulasi GitHub · tanpa unduhan.'}
  }
  if(path==='password')throw Error('Password tidak dapat diganti pada demo.')
  if(path==='api')return [...simulated]
@@ -30,4 +48,4 @@ async function api(path,obj){
  return !p?.Valid?[]:Array.from({length:m},(_,i)=>[Date.now()-(m-1-i)*60000,p.Rx*(1+.38*Math.sin(i*.63)+.5*Math.random()),p.Tx*(1+.2*Math.cos(i*.34)+.3*Math.sin(i*.18)+.35*Math.random())])
 }
 """ +s[s.index("$('login').onsubmit"):]
-Path('Lintas-V3.3-Demo.html').write_text(s)
+Path('Lintas-V3.4-Demo.html').write_text(s)
