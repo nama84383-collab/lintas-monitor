@@ -15,7 +15,13 @@ import (
 )
 
 // Only operator-configured targets can receive credentials. Never derive a URL from a form.
-type targetConfig struct{ URL, User, Password, DSN string }
+type targetConfig struct {
+	AutoUsers                                            []string
+	URL, User, Password, DSN, StatusSecret, IsolateGroup string
+	CoA                                                  map[string]int
+	Auto                                                 bool
+	GraceDays                                            int
+}
 
 var targets = map[string]targetConfig{}
 var noAccess = errors.New("activation unavailable")

@@ -11,7 +11,15 @@ var customerHTML []byte
 //go:embed customers.js
 var customerJS []byte
 
+//go:embed radius.html
+var radiusHTML []byte
+
+//go:embed radius.js
+var radiusJS []byte
+
 func init() {
+	customerHTML = append(customerHTML, radiusHTML...)
+	customerJS = append(customerJS, radiusJS...)
 	page = bytes.Replace(page, []byte("<!--customers-->"), customerHTML, 1)
 	page = bytes.Replace(page, []byte("/*customers*/"), customerJS, 1)
 }

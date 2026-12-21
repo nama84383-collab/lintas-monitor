@@ -1,0 +1,17 @@
+<dialog id="rad">
+<div class="row"><div><small>ADMIN　 /　 LINTAS PERSADA</small><h2>RADIUS</h2></div><button data-close>Tutup</button></div>
+<div class="group"><select id="radTarget" aria-label="Server RADIUS"></select><button id="radReload" class="primary">Muat ulang</button><button id="radDB">Tes SQL</button><button id="radTest">Tes FreeRADIUS</button></div>
+<p id="radMsg" role="status"></p>
+<div id="radSetup" hidden><h3>Hubungkan server terlebih dahulu</h3><p>Atur LP_TARGETS di <code>/etc/lintas-v2.env</code> dengan DSN PostgreSQL FreeRADIUS, lalu restart lintas-v2. Ikuti RADIUS.md di paket aplikasi.</p></div>
+<div id="radBody" hidden>
+<div id="radCards"></div>
+<div id="radTabs" class="group"></div>
+<div class="row"><input id="radSearch" type="search" placeholder="Cari di tabel…" aria-label="Cari di tabel"><button id="radAdd" class="primary">Tambah NAS</button></div>
+<form id="radForm" hidden autocomplete="off">
+<div id="radFields" class="deskGrid"></div>
+<div class="group"><button class="primary">Simpan</button><button type="button" id="radCancel">Batal</button></div>
+</form>
+<div class="scroll"><table><thead id="radCols"></thead><tbody id="radRows"></tbody></table></div>
+<p><small id="radFoot"></small></p>
+</div>
+</dialog>

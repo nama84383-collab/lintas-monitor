@@ -63,6 +63,13 @@ dialog{color:var(--ink);width:min(450px,94vw);max-height:90dvh;overflow:auto;box
 #deskForm>small{font-weight:700;letter-spacing:.08em}
 @media(max-width:580px){.deskGrid{grid-template-columns:minmax(0,1fr)}#desk{max-height:96dvh}.deskRow{gap:7px}}
 @media print{body:has(#desk[open])>*:not(#desk){display:none!important}#desk{position:static;width:100%;max-height:none;overflow:visible;box-shadow:none;border:0}#desk button,#deskMsg,#deskDetail>.group{display:none!important}#desk::backdrop{background:white}}
+#rad{width:min(1080px,96vw);padding:clamp(13px,2vw,24px)}
+#rad h2{margin:5px 0 14px}#radCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#radCards article{padding:14px;background:var(--tint)}#radCards b{display:block;font-size:20px;margin-top:6px}
+#radTabs,#radForm,#rad .scroll{margin:16px 0}#radSearch,#rad input{max-width:100%;min-width:0}
+#rad .scroll{max-height:43vh;overflow:auto}#radMsg,#radSetup{overflow-wrap:anywhere}
+#rad td button{padding:6px 8px;font-size:12px}#rad td{white-space:nowrap}
+@media(max-width:700px){#radCards{grid-template-columns:1fr 1fr}#rad button{padding:8px 10px}#radSearch{width:100%}}
 </style>
 <div id=demo hidden>DEMO • Data simulasi. Jangan gunakan kredensial asli.</div>
 <div id=gate><div class=hero><div class=brand><span class=mark><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 14h4l3-9 4 14 3-9 2 4h2"/></svg></span><span>Lintas Persada</span></div><div><h2>Satu layar untuk seluruh jaringan.</h2><p>Pantau trafik MikroTik, sesi PPPoE, dan kondisi ONU dari satu dashboard.</p>
@@ -78,11 +85,12 @@ dialog{color:var(--ink);width:min(450px,94vw);max-height:90dvh;overflow:auto;box
 <button id=home data-icon=grid><span>Ringkasan</span></button>
 <button id=routers data-icon=router><span>MikroTik</span><span class=badge id=rc>0</span></button>
 <button id=olts data-icon=olt><span>OLT GPON</span><span class=badge id=oc>0</span></button>
+<button id=radiusMenu data-icon=link><span>RADIUS</span></button>
 <button id=customers data-icon=users><span>Pelanggan</span></button>
 <h3>PENGATURAN</h3>
 <button id=github data-icon=sync><span>Pembaruan GitHub</span></button>
 <button id=account data-icon=user><span>Keamanan akun</span></button>
-<div class=foot><button id=out data-icon=exit><span>Keluar</span></button><div>Lintas Monitor · v3.4.0</div></div>
+<div class=foot><button id=out data-icon=exit><span>Keluar</span></button><div>Lintas Monitor · v3.5.0</div></div>
 </nav>
 <div id=shell><header>
 <button class=tool id=menu aria-controls=sidebar aria-label="Buka atau ringkas menu" data-icon=menu></button>
@@ -259,6 +267,7 @@ $('total').onclick=()=>{ppp=true;selected=allName;$('q').value='';show()}
 $('reload').onclick=()=>{lastGraph='';refresh()}
 
 function gate(change=false){
+ $('rad').close();
  $('desk').close();
  drawer(false);$('inbox').close();$('searchBox').close();
  if(!change)lastGraph=''

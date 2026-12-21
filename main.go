@@ -359,6 +359,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
+		Radius radiusRequest
 		Order  Order
 		Label  Label
 		Remove bool
@@ -462,6 +463,11 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path {
+	case "/radius":
+		mu.Unlock()
+		defer mu.Lock()
+		radiusAPI(w, r, req.Radius)
+		return
 	case "/customers":
 		mu.Unlock()
 		defer mu.Lock()
@@ -609,6 +615,7 @@ func main() {
 		supervise()
 		return
 	}
+	go policyLoop()
 	if uri := os.Getenv("MONGO_URI"); uri != "" {
 		client, e := mongo.Connect(options.Client().ApplyURI(uri).SetServerSelectionTimeout(4 * time.Second).SetMaxPoolSize(5))
 		if e != nil {

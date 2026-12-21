@@ -1,8 +1,8 @@
 from pathlib import Path
-s=Path('index.html').read_text().replace('<!--customers-->',Path('customers.html').read_text()).replace('/*customers*/',Path('customers.js').read_text().replace('if(a.Consent)','if(false)'))
+s=Path('index.html').read_text().replace('<!--customers-->',Path('customers.html').read_text()+Path('radius.html').read_text()).replace('/*customers*/',Path('customers.js').read_text().replace('if(a.Consent)','if(false)')+Path('radius.js').read_text())
 s=s[:s.index('async function api')] + """
 $('demo').hidden=false
-let auth=false,ver='v3.4.0',prev=''
+let auth=false,ver='v3.5.0',prev=''
 let book={Offers:[{ID:'demo-offer',Name:'Rumah 20 Mbps',Profile:'rumah20',Price:150000,Router:'pop1',Mode:'lokal'}],Accounts:[]}
 function simulate(q){
  let a=q.Customer||{},i=book.Accounts.findIndex(x=>x.ID===a.ID),v=book.Accounts[i],k=q.Action
@@ -28,13 +28,23 @@ return {...d,Interval:d.Interval||60,Health:{Identity:d.Name,Model:'RB5009UG+S+'
 }
 let simulated=[generate({ID:'demo',Name:'POP Colomadu',Host:'172.16.50.1',Port:161,Prefix:'pppoe-'})]
 simulated.push(generate({OLT:true,ID:'olt',Host:'192.168.1.8',Name:'GLOBAL GPON 1 PON',Port:161}))
+let radDemo={Targets:['rad-demo'],Message:'Simulasi lokal',Accounts:50,Open:48,Fresh:47,Auto:false,
+NAS:[{id:'1',name:'POP-Solo',ip:'172.16.50.1',type:'other'}],Groups:[{name:'rumah20',attribute:'Mikrotik-Rate-Limit',value:'5M/20M'}],
+Users:Array.from({length:50},(_,i)=>({username:'solo-'+(i+1),profile:'rumah20'})),Rejects:[{username:'demo-51',reply:'Access-Reject',stamp:'10.42 WIB'}]}
+radDemo.Sessions=radDemo.Users.slice(0,48).map((u,i)=>({...u,id:String(i+1),ip:'10.0.1.'+(i+1),nas:'172.16.50.1',seen:'10.45',state:i===47?'Periksa':'Baru',up:8200000*(i+1),down:37000000*(i+1)}))
 async function api(path,obj){
  if(path==='login'&&obj.User==='admin'&&obj.Pass==='admin'){auth=true;return false}
  if(!auth)throw Error('Demo menggunakan admin / admin')
+ if(path==='radius'){
+ let q=obj.Radius
+ if(q.Action==='nas'){let id=String(q.ID||radDemo.NAS.length+1);radDemo.NAS=radDemo.NAS.filter(n=>n.id!==id).concat({id,name:q.Name,ip:q.IP,type:'other'})}
+ if(q.Action==='group')radDemo.Groups.push({name:q.Group,attribute:'Mikrotik-Rate-Limit',value:q.Rate})
+ return radDemo
+ }
  if(path==='customers')return simulate(obj.Order)
  if(['version','check','apply','rollback'].includes(path)){
  if(path==='apply'||path==='rollback'){prev=ver;ver=obj.Tag;return {Simulation:true}}
- return {Version:ver,Previous:prev,Repo:'contoh/lintas-monitor',Arch:'arm64',Enabled:true,Latest:path==='check'?'v3.5.0':'',New:path==='check'&&ver==='v3.4.0',Note:'Simulasi GitHub · tanpa unduhan.'}
+ return {Version:ver,Previous:prev,Repo:'contoh/lintas-monitor',Arch:'arm64',Enabled:true,Latest:path==='check'?'v3.6.0':'',New:path==='check'&&ver==='v3.5.0',Note:'Simulasi GitHub · tanpa unduhan.'}
  }
  if(path==='password')throw Error('Password tidak dapat diganti pada demo.')
  if(path==='api')return [...simulated]
@@ -48,4 +58,4 @@ async function api(path,obj){
  return !p?.Valid?[]:Array.from({length:m},(_,i)=>[Date.now()-(m-1-i)*60000,p.Rx*(1+.38*Math.sin(i*.63)+.5*Math.random()),p.Tx*(1+.2*Math.cos(i*.34)+.3*Math.sin(i*.18)+.35*Math.random())])
 }
 """ +s[s.index("$('login').onsubmit"):]
-Path('Lintas-V3.4-Demo.html').write_text(s)
+Path('Lintas-V3.5-Demo.html').write_text(s)
