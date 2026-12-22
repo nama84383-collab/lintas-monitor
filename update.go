@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-var version = "v3.7.0"
+var version = "v3.8.0"
 var repoRE = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$`)
 var versionRE = regexp.MustCompile(`^v(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})$`)
 var digestRE = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
@@ -164,6 +164,13 @@ func update(w http.ResponseWriter, r *http.Request, tag, digest string) {
 	ctx, cancel := context.WithTimeout(r.Context(), 43*time.Second)
 	defer cancel()
 	action := r.URL.Path
+	if billingDB != nil && s.Previous.Tag != "" && newer("v3.8.0", s.Previous.Tag) {
+		status["Previous"] = ""
+		if action == "/rollback" {
+			http.Error(w, "Versi lama belum mendukung billing PostgreSQL", 409)
+			return
+		}
+	}
 	if action == "/check" || action == "/apply" {
 		a, e := latest(ctx, repo)
 		if e != nil {

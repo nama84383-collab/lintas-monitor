@@ -14,7 +14,7 @@ var trafficDB *sql.DB
 
 func startHistory() {
 	if name := os.Getenv("LP_TRAFFIC"); name != "" {
-		db, e := radiusDB(targets[name])
+		db, e := radiusDB(currentTargets()[name])
 		if e != nil {
 			log.Print("Periksa LP_TRAFFIC")
 			return

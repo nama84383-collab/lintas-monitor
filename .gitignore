@@ -29,3 +29,8 @@ __pycache__/
 staff.json*
 qris-*.png
 *.bak
+
+routers38.json*
+.billing-pg
+cloud-status.json
+router-backups.json

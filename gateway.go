@@ -188,6 +188,7 @@ func gatewayLoop() {
 	}
 	for {
 		processNotice(g, localNow())
+		sendBroadcast(g)
 		time.Sleep(30 * time.Second)
 	}
 }

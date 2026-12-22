@@ -41,14 +41,19 @@ type Account struct {
 	Revision                                int
 }
 type Book struct {
-	Notices  []Notice
-	Schema   int
-	Bills    []Bill
-	Tickets  []Ticket
-	Assets   []AssetRecord
-	Events   []Audit
-	Offers   []Offer
-	Accounts []Account
+	Coordinates map[string]Point
+	Fibers      []Fiber
+	Bindings    map[string]Binding
+	Outbox      []Broadcast
+	Alarms      []Alarm
+	Notices     []Notice
+	Schema      int
+	Bills       []Bill
+	Tickets     []Ticket
+	Assets      []AssetRecord
+	Events      []Audit
+	Offers      []Offer
+	Accounts    []Account
 }
 type Order struct {
 	Action   string
@@ -67,7 +72,7 @@ var wib = time.FixedZone("WIB", 7*3600)
 
 func readBook() (Book, error) {
 	b := Book{Offers: []Offer{}, Accounts: []Account{}}
-	data, e := os.ReadFile(bookFile)
+	data, e := stateRead("book", bookFile)
 	if errors.Is(e, os.ErrNotExist) {
 		return b, nil
 	}
@@ -77,6 +82,9 @@ func readBook() (Book, error) {
 	return b, nil
 }
 func writeBook(b Book) error {
+	if billingDB != nil {
+		return stateSave("book", b)
+	}
 	f, e := os.CreateTemp(filepath.Dir(bookFile), ".customers-")
 	if e != nil {
 		return e
@@ -145,6 +153,11 @@ func customerAPI(w http.ResponseWriter, r *http.Request, q Order, sales string) 
 		}
 		b.Accounts = own
 	}
+	b.Coordinates = nil
+	b.Bindings = nil
+	b.Fibers = nil
+	b.Outbox = nil
+	b.Alarms = nil
 	b.Notices = nil
 	b.Tickets = nil
 	b.Events = nil
@@ -157,7 +170,7 @@ func customerAPI(w http.ResponseWriter, r *http.Request, q Order, sales string) 
 	}
 	pops := map[string]POP{}
 	if sales == "" {
-		for id, t := range targets {
+		for id, t := range currentTargets() {
 			if t.NAS != "" {
 				pops[id] = t.POP
 			}
@@ -289,7 +302,7 @@ func (b *Book) apply(q Order) error {
 			}
 			if c.IP != "" {
 				ip, _ := netip.ParseAddr(c.IP)
-				t := targets[o.POP]
+				t := currentTargets()[o.POP]
 				x, y, ok := bounds(t.Ranges)
 				if !ok || !ip.Less(x) && !y.Less(ip) || c.IP == t.Gateway || c.IP == t.NAS || c.IP == "172.16.50.6" {
 					return errors.New("Gunakan IP statis di luar pool, gateway, NAS dan STB")

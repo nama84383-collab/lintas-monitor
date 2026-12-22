@@ -16,16 +16,31 @@ function ledgerCards(box,items){
  box.append(cards)
 }
 async function showCustomerPortal(){
- const page=$('myPortal'),token=location.hash.slice(5)
+ const page=$('myPortal'),token=location.hash.slice(5)||localStorage.getItem("lp-portal")||""
  $('gate').hidden=true;$('app').hidden=true;page.hidden=false
  page.replaceChildren(uiNode('small','LINTAS PERSADA　 /　 PORTAL PELANGGAN'))
  try{
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/customer-sw.js',{scope:'/pelanggan'}).catch(()=>{})
+  if(!token){
+   const inp=uiNode('input');inp.type='password';inp.placeholder='Tempel tautan pelanggan';page.append(inp)
+   action(page,'Buka tagihan',()=>{const value=inp.value.split('#pay/').pop().trim();if(/^[a-f0-9]{48}$/.test(value)){location.hash='pay/'+value;showCustomerPortal()}})
+   return
+  }
   const d=await api('customer-view',{Finance:{Token:token}})
   const due=d.Bills.filter(x=>!x.Paid)
   page.append(uiNode('h1',d.Name),uiNode('p',d.Held?'Akses dibatasi. Hubungi admin setelah pembayaran.':'Riwayat tagihan layanan internet'))
   ledgerCards(page,[['Belum dibayar',rupiah(tally(due)),due.length+' tagihan'],['Lunas',String(d.Bills.length-due.length),'Pembayaran tercatat']])
-  if(d.QR&&due.length){let img=new Image();img.alt='QRIS pembayaran';img.src=d.QR;page.append(img,uiNode('p','Periksa nama penerima dan nominal di aplikasi pembayaran. Pembayaran diverifikasi admin.'))}
-  for(const v of d.Bills.sort((a,b)=>b.Due.localeCompare(a.Due)))ledgerLine(page,v.Plan+' · '+v.ID,'Jatuh tempo '+dayText(v.Due)+' · '+(v.Paid?'Lunas '+dayText(v.Paid):'Belum dibayar'),rupiah(v.Amount))
+  if(d.QR&&due.length&&!d.Payment){let img=new Image();img.alt='QRIS pembayaran';img.src=d.QR;page.append(img,uiNode('p','Periksa nama penerima dan nominal di aplikasi pembayaran. Pembayaran diverifikasi admin.'))}
+  for(const v of d.Bills.sort((a,b)=>b.Due.localeCompare(a.Due))){
+   let tools=ledgerLine(page,v.Plan+' · '+v.ID,'Jatuh tempo '+dayText(v.Due)+' · '+(v.Paid?'Lunas '+dayText(v.Paid):'Belum dibayar'),rupiah(v.Amount))
+   if(d.Payment&&!v.Paid)action(tools,'Bayar QRIS',async()=>{
+    try{const src=await api('pay-qr',{Finance:{ID:v.ID,Token:token}});let img=new Image();img.src=src;img.alt='QRIS '+v.ID;tools.replaceChildren(img,uiNode('small','Periksa nominal dan nama merchant. Setelah membayar, muat ulang dalam 1–2 menit.'))}catch(e){tools.append(uiNode('small',e.message,'error'))}
+   },'primary')
+  }
+  action(page,'Muat ulang',showCustomerPortal)
+  if(localStorage.getItem('lp-portal')!==token)action(page,'Ingat pada perangkat pribadi',()=>{if(confirm('Pemilik perangkat bisa melihat tagihan sampai tautan kedaluwarsa. Simpan?')){localStorage.setItem('lp-portal',token);showCustomerPortal()}})
+  action(page,'Lupakan perangkat',()=>{localStorage.removeItem('lp-portal');location.replace('/pelanggan')})
+  page.append(uiNode('small','Untuk memasang aplikasi, pilih Tambahkan ke Layar Utama dari menu browser.'))
   action(page,'Cetak riwayat',()=>window.print())
  }catch(e){page.append(uiNode('p',e.message,'error'))}
 }
@@ -69,7 +84,8 @@ function openFinance(tab='Tagihan',customer='',role=''){
   const buttons=uiNode('div','','group noprint');body.append(buttons)
   action(buttons,'Kembali',paint);action(buttons,'Cetak / PDF',()=>window.print())
   if(a?.Consent)action(buttons,'Buka WhatsApp',()=>window.open('https://wa.me/'+a.Phone+'?text='+encodeURIComponent('Halo '+v.Name+', '+(v.Paid?'pembayaran sudah kami terima.':'berikut tagihan Anda.')+' '+v.ID+' · '+v.Plan+' · '+v.Period+' · '+rupiah(v.Amount)+(v.Paid?' · Lunas '+dayText(v.Paid):' · Jatuh tempo '+dayText(v.Due))+'. Terima kasih, Lintas Persada.'),'_blank','noopener,noreferrer'))
-  if(!v.Paid){
+  if(v.PayStatus==='pending')body.append(uiNode('p','QRIS Midtrans sedang diverifikasi. Periksa status sebelum menerima metode lain.'))
+  if(!v.Paid&&v.PayStatus!=='pending'){
    let f=form('Konfirmasi lunas',()=>{
     if(Number(amount.value)!==v.Amount)return tell('Nominal harus sesuai tagihan.',true)
     if(confirm('Dana '+rupiah(v.Amount)+' sudah diterima untuk '+v.Name+' melalui '+kind.value+'?'))send({Action:'pay',ID:v.ID,Amount:v.Amount,Method:kind.value,Reference:ref.value},()=>receipt(bills().find(x=>x.ID===v.ID)))
@@ -101,7 +117,7 @@ function openFinance(tab='Tagihan',customer='',role=''){
   }else body.append(uiNode('p','Buat invoice awal di Pelanggan → Detail untuk mengatur tagihan bulanan.'))
   const portal=ledgerLine(body,'Portal pelanggan',a.AccessUntil?'Tautan terakhir berlaku sampai '+dayText(a.AccessUntil):'Tautan pribadi berlaku 30 hari')
   action(portal,'Buat tautan',()=>{if(confirm('Tautan lama akan dicabut. Buat tautan privat baru?'))send({Action:'portal',ID:id},token=>{
-   subscription(id);let v=input('text',location.origin+'/#pay/'+token);v.readOnly=true;body.prepend(v);v.select();tell('Salin sekarang. Hanya bagikan kepada pemilik tagihan.')
+   subscription(id);let v=input('text',location.origin+'/pelanggan#pay/'+token);v.readOnly=true;body.prepend(v);v.select();tell('Salin sekarang. Hanya bagikan kepada pemilik tagihan.')
   })})
   if(a.AccessUntil)action(portal,'Cabut',()=>send({Action:'revoke',ID:id},()=>subscription(id)))
   const qr=ledgerLine(body,'QRIS statis','PNG atau JPEG · maksimal 250 KB · 1600 piksel')

@@ -1,0 +1,10 @@
+[Unit]
+Description=Jadwal backup database Lintas
+
+[Timer]
+OnCalendar=*-*-* 03:15:00 Asia/Jakarta
+Persistent=true
+RandomizedDelaySec=5m
+
+[Install]
+WantedBy=timers.target

@@ -12,7 +12,6 @@ import (
 	"image/png"
 	"net/http"
 	"net/netip"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -103,7 +102,7 @@ func imageData(id string) string {
 	if !idPattern.MatchString(id) {
 		return ""
 	}
-	data, e := os.ReadFile(qrPath(id))
+	data, e := readImage(id)
 	if e != nil {
 		return ""
 	}
@@ -137,7 +136,7 @@ func (b *Book) qris(q FinanceRequest, now time.Time) (string, error) {
 			return "", invalidFinance
 		}
 		a.QR = key()
-		if os.WriteFile(qrPath(a.QR), buf.Bytes(), 0600) != nil {
+		if saveImage(a.QR, buf.Bytes()) != nil {
 			return "", errors.New("Gagal menyimpan QRIS")
 		}
 	default:
@@ -170,7 +169,7 @@ func customerView(w http.ResponseWriter, token string) {
 						list = append(list, item{v.ID, v.Plan, v.Due, v.Paid, v.Amount})
 					}
 				}
-				json.NewEncoder(w).Encode(map[string]any{"Bills": list, "Name": a.Name, "QR": imageData(a.QR), "Held": a.Held || a.Isolated})
+				json.NewEncoder(w).Encode(map[string]any{"Payment": paymentEnabled(), "Bills": list, "Name": a.Name, "QR": imageData(a.QR), "Held": a.Held || a.Isolated})
 				return
 			}
 		}

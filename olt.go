@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	s "github.com/gosnmp/gosnmp"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -194,6 +195,14 @@ func readDevice(d Device) (Sample, Optical, error) {
 	a.At = time.Now().UTC()
 	if strings.Contains(strings.ToUpper(a.Health.Model), "V1600G") {
 		o = decodeONU(read)
+		if oid := os.Getenv("LP_ONU_CAUSE_OID"); oidFormat.MatchString(oid) {
+			causes := read(oid)
+			for i, v := range o.Rows {
+				if s := causeState(causes[v.Index]); s != "" && v.Status != "Online" {
+					o.Rows[i].Status = s
+				}
+			}
+		}
 	} else {
 		o.Note = "Model berbeda. Hanya IF-MIB yang dibaca."
 	}

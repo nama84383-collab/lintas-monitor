@@ -60,3 +60,4 @@ systemctl daemon-reload
 systemctl enable lintas.target
 touch /usr/local/lib/lintas/managed
 /usr/local/sbin/lintas start
+if [[ $mode != --existing && $panel == no ]];then bash deploy-380.sh;fi

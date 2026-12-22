@@ -16,6 +16,8 @@ import (
 
 // Only operator-configured targets can receive credentials. Never derive a URL from a form.
 type targetConfig struct {
+	Native bool
+	Backup bool
 	POP
 	CA                                                   string
 	AutoUsers                                            []string
@@ -29,7 +31,7 @@ var targets = map[string]targetConfig{}
 var noAccess = errors.New("activation unavailable")
 
 func configured(o Offer) bool {
-	t, ok := targets[o.Router]
+	t, ok := currentTargets()[o.Router]
 	if !ok {
 		return false
 	}
@@ -54,7 +56,7 @@ func activateSubscriber(a Account, password string) error {
 	if !configured(a.Offer) {
 		return noAccess
 	}
-	t := targets[a.Offer.Router]
+	t := currentTargets()[a.Offer.Router]
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if a.Offer.POP != "" {
@@ -62,7 +64,7 @@ func activateSubscriber(a Account, password string) error {
 			return e
 		}
 		if a.Offer.Mode == "radius" {
-			s, e := targets[a.Offer.POP].secrets(ctx, a.Username)
+			s, e := currentTargets()[a.Offer.POP].secrets(ctx, a.Username)
 			if e != nil || len(s) > 0 {
 				return badPOP
 			}
@@ -75,6 +77,9 @@ func activateSubscriber(a Account, password string) error {
 }
 func addRouter(ctx context.Context, t targetConfig, a Account, password string, client *http.Client) error {
 	request := func(method, path string, payload any, result any) error {
+		if t.Native {
+			return t.call(ctx, method, "ppp/secret"+path, payloadMap(payload), result)
+		}
 		var buf bytes.Buffer
 		if payload != nil {
 			if err := json.NewEncoder(&buf).Encode(payload); err != nil {
@@ -156,7 +161,7 @@ func addRadius(ctx context.Context, t targetConfig, a Account, password string) 
 			return e
 		}
 		if a.Offer.POP != "" {
-			if _, e = tx.ExecContext(ctx, "INSERT INTO radcheck(username,attribute,op,value) VALUES($1,'NAS-IP-Address','==',$2)", a.Username, targets[a.Offer.POP].NAS); e != nil {
+			if _, e = tx.ExecContext(ctx, "INSERT INTO radcheck(username,attribute,op,value) VALUES($1,'NAS-IP-Address','==',$2)", a.Username, currentTargets()[a.Offer.POP].NAS); e != nil {
 				return e
 			}
 		}

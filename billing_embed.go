@@ -24,6 +24,8 @@ var financeHTML []byte
 var financeJS []byte
 
 func init() {
+	customerHTML = append(customerHTML, consoleHTML...)
+	customerJS = append(customerJS, consoleJS...)
 	customerHTML = append(customerHTML, financeHTML...)
 	customerJS = append(customerJS, financeJS...)
 	customerHTML = append(customerHTML, radiusHTML...)

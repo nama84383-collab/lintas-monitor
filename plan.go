@@ -12,8 +12,8 @@ var planErr = errors.New("Periksa kepemilikan akun, status offline, POP, metode 
 // Repeating after an interrupted local save therefore converges on the same plan.
 func switchPackage(a Account, p Offer) error {
 	old := a.Offer
-	t := targets[old.POP]
-	r := targets[old.Router]
+	t := currentTargets()[old.POP]
+	r := currentTargets()[old.Router]
 	if a.External || a.Status != "Terdaftar" || a.Isolated || a.Held || a.AutoCut || a.Pending != "" || old.POP == "" || old.POP != p.POP || old.Mode != p.Mode || old.Router != p.Router || old.ID == p.ID || p.Disabled || a.Commission > p.Price || t.NAS == "" || r.Auto && containsUser(r.AutoUsers, a.Username) {
 		return planErr
 	}

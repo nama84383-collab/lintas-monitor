@@ -15,7 +15,7 @@ func policyLoop() {
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
 	for range tick.C {
-		for name, t := range targets {
+		for name, t := range currentTargets() {
 			if !autoReady(t) {
 				continue
 			}
@@ -89,7 +89,7 @@ func setAccess(ctx context.Context, db *sql.DB, t targetConfig, a Account, want 
 		var count int
 		var ip string
 		e = tx.QueryRowContext(ctx, `SELECT count(*),coalesce(max(radacctid),0),coalesce(max(host(nasipaddress)),'') FROM radacct WHERE username=$1 AND acctstoptime IS NULL AND coalesce(acctupdatetime,acctstarttime)>now()-interval '10 minutes'`, a.Username).Scan(&count, &pending, &ip)
-		if e != nil || count > 1 || count == 1 && a.Offer.POP != "" && ip != targets[a.Offer.POP].NAS || count == 1 && t.CoA[ip] == 0 {
+		if e != nil || count > 1 || count == 1 && a.Offer.POP != "" && ip != currentTargets()[a.Offer.POP].NAS || count == 1 && t.CoA[ip] == 0 {
 			return noAccess
 		}
 		res, e := tx.ExecContext(ctx, "UPDATE radusergroup SET groupname=$1 WHERE username=$2 AND groupname=$3", next, a.Username, profile)

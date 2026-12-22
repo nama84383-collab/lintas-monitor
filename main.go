@@ -267,6 +267,7 @@ func start(d Device) {
 		old := Sample{}
 		ready := false
 		var backlog []Sample
+		previousState := map[string]string{}
 		for {
 			a, optical, e := readDevice(target)
 			mu.Lock()
@@ -290,6 +291,7 @@ func start(d Device) {
 				}
 			}
 			mu.Unlock()
+			observe(previousState, d, e != nil, optical)
 			pg := ""
 			if trafficDB != nil && e == nil {
 				backlog = append(backlog, a)
@@ -362,6 +364,9 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	if publicUI(w, r) {
+		return
+	}
 	if !(r.Method == "GET" && r.URL.Path == "/") && !allowed(r) {
 		http.Error(w, "Gunakan HTTPS atau SSH tunnel localhost.", 400)
 		return
@@ -384,6 +389,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	}
 	var req struct {
 		Finance FinanceRequest
+		Network NetRequest
 		Radius  radiusRequest
 		Order   Order
 		Label   Label
@@ -393,7 +399,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == "POST" {
 		limit := int64(4096)
-		if path == "/qris" {
+		if path == "/qris" || path == "/network" {
 			limit = 360000
 		}
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit)).Decode(&req); err != nil {
@@ -412,6 +418,17 @@ func handler(w http.ResponseWriter, r *http.Request) {
 	reply := func(a any) { json.NewEncoder(w).Encode(a) }
 	mu.Lock()
 	defer mu.Unlock()
+	if path == "/pay-qr" {
+		mu.Unlock()
+		defer mu.Lock()
+		img, e := qrCharge(req.Finance)
+		if e != nil {
+			fail(noPayment.Error(), 400)
+			return
+		}
+		reply(img)
+		return
+	}
 	if path == "/customer-view" {
 		mu.Unlock()
 		defer mu.Lock()
@@ -516,6 +533,11 @@ func handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch path {
+	case "/network":
+		mu.Unlock()
+		defer mu.Lock()
+		networkAPI(w, r, req.Network)
+		return
 	case "/existing":
 		mu.Unlock()
 		defer mu.Lock()
@@ -570,7 +592,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		mu.Unlock()
-		graph(w, r)
+		cachedGraph(w, r)
 		mu.Lock()
 		return
 	case "/onu":
@@ -702,10 +724,20 @@ func main() {
 		supervise()
 		return
 	}
+	if loadWebRouters() != nil {
+		log.Fatal("Periksa routers38.json")
+	}
+	if usePostgres() != nil {
+		log.Fatal("Periksa LP_BILLING, skema dan koneksi PostgreSQL")
+	}
 	if err := migrateBook(); err != nil {
 		log.Fatal("Periksa customers.json dan ruang penyimpanan sebelum migrasi")
 	}
 	go monthlyLoop()
+	go onuQueue()
+	go alertLoop()
+	go backupLoop()
+	go paymentLoop()
 	go gatewayLoop()
 	go policyLoop()
 	startHistory()

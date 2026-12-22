@@ -51,7 +51,7 @@ func radiusAPI(w http.ResponseWriter, r *http.Request, q radiusRequest) {
 		return
 	}
 	p := radiusPanel{Targets: []string{}}
-	for name, t := range targets {
+	for name, t := range currentTargets() {
 		if t.DSN != "" {
 			p.Targets = append(p.Targets, name)
 		}
@@ -61,7 +61,7 @@ func radiusAPI(w http.ResponseWriter, r *http.Request, q radiusRequest) {
 		json.NewEncoder(w).Encode(p)
 		return
 	}
-	t := targets[q.Target]
+	t := currentTargets()[q.Target]
 	db, e := radiusDB(t)
 	if e != nil {
 		http.Error(w, "Siapkan LP_TARGETS dengan DSN PostgreSQL di STB.", 400)

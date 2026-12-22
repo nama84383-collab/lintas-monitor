@@ -1,12 +1,17 @@
 from pathlib import Path
-s=Path('index.html').read_text().replace('<!--customers-->',Path('customers.html').read_text()+Path('finance.html').read_text()+Path('radius.html').read_text()).replace('/*customers*/',Path('customers.js').read_text().replace('if(a.Consent)','if(false)')+Path('finance.js').read_text()+Path('radius.js').read_text())
+s=Path('index.html').read_text().replace('<!--customers-->',Path('customers.html').read_text()+Path('console38.html').read_text()+Path('finance.html').read_text()+Path('radius.html').read_text()).replace('/*customers*/',Path('customers.js').read_text().replace('if(a.Consent)','if(false)')+Path('console38.js').read_text()+Path('finance.js').read_text()+Path('radius.js').read_text())
 s=s[:s.index('async function api')] + """
 $('demo').hidden=false
-let auth=false,ver='v3.7.0',prev=''
+let auth=false,ver='v3.8.0',prev=''
 let book={POPs:{pop1:{NAS:'172.16.50.1',Pool:'LP-pop1',Ranges:'10.70.0.2-10.70.0.254',Radius:'rad1'}},Offers:[{ID:'demo-offer',Name:'Rumah 20 Mbps',Profile:'rumah20',POP:'pop1',Pool:'LP-pop1',Down:20,Up:10,Price:150000,Router:'pop1',Mode:'lokal'}],Accounts:[]}
 book.Today=new Date().toISOString().slice(0,10)
 book.Accounts=['Ayu · Demo','Bagus · Demo','Dian · Demo'].map((Name,i)=>({ID:'demo-id-'+i,Name,Username:'demo'+(i+1),Phone:'08••••',Offer:book.Offers[0],POP:'pop1',Status:'Terdaftar',Due:book.Today.slice(0,8)+['01','15','28'][i],Monthly:true,Invoice:'LP-DEMO-00'+(i+1),Paid:i===1?book.Today:'',Commission:10000,Sales:'Tim Demo'}))
 book.Bills=book.Accounts.map(a=>({ID:a.Invoice,Customer:a.ID,Name:a.Name,Plan:a.Offer.Name,Amount:a.Offer.Price,Due:a.Due,Period:a.Due.slice(0,7),Paid:a.Paid,Method:a.Paid?'Transfer':'',Commission:a.Commission,Sales:a.Sales}))
+book.Assets=[{ID:'gp1',Name:'GPON',Kind:'OLT',Location:'-7.5300,110.7500'},{ID:'odp1',Name:'ODP 01',Kind:'ODP',Location:'-7.5280,110.7550',Capacity:8}]
+book.Fibers=[{ID:'f1',Name:'Feeder 01',Path:[{Lat:-7.53,Lon:110.75},{Lat:-7.528,Lon:110.751},{Lat:-7.528,Lon:110.755}]}]
+book.Alarms=[{At:'08.20 WIB',Device:'GPON',Serial:'DEMO-001',State:'LOS'},{At:'08.12 WIB',Device:'GPON',Serial:'DEMO-002',State:'Dying gasp'}]
+book.Coordinates={'demo-id-1':{Lat:-7.534,Lon:110.756}}
+let demoRouters=[{Code:'pop1',IP:'172.16.50.1',User:'demo',Port:8729,Native:true,Pool:'LP-pop1',Range:'10.70.0.2-10.70.0.254',Gateway:'10.70.0.1',Radius:'rad1'}]
 function simulate(q){
  let a=q.Customer||{},i=book.Accounts.findIndex(x=>x.ID===a.ID),v=book.Accounts[i],k=q.Action
  if(k==='monitor')return {'pop:pop1':'Simulasi',...Object.fromEntries(book.Accounts.map(x=>[x.ID,'Demo · online']))}
@@ -41,6 +46,19 @@ radDemo.Sessions=radDemo.Users.slice(0,48).map((u,i)=>({...u,id:String(i+1),ip:'
 async function api(path,obj){
  if(path==='login'&&obj.User==='admin'&&obj.Pass==='admin'){auth=true;return false}
  if(!auth)throw Error('Demo menggunakan admin / admin')
+ if(path==='network'){
+  const n=obj.Network
+  if(n.Action==='list')return {Routers:demoRouters,Radius:['rad1'],Postgres:true}
+  if(n.Action==='neighbors')return [{from:'pop1',to:'Switch Colomadu',ip:'172.16.50.2',port:'ether2'},{from:'pop1',to:'POP Utara',ip:'172.16.50.3',port:'ether3'}]
+  if(n.Action==='point'){const a=book.Assets.find(x=>x.ID===n.ID),p=n.Fiber.Path[0];if(a)a.Location=p.Lat+','+p.Lon;else book.Coordinates[n.ID]=p}
+  else if(n.Action==='fiber')book.Fibers.push({...n.Fiber,ID:String(Date.now())})
+  else if(n.Action==='deleteFiber')book.Fibers=book.Fibers.filter(v=>v.ID!==n.ID)
+  else if(n.Action==='bind'){book.Bindings??={};book.Bindings[n.ID]={...n.Binding,State:'simulasi'}}
+  else if(n.Action==='save'||n.Action==='remove'){demoRouters=demoRouters.filter(v=>v.Code!==n.Router.Code);if(n.Action==='save')demoRouters.push({...n.Router,Password:'',CA:''})}
+  else if(n.Action==='test')return 'POP simulasi'
+  else throw Error('Hanya simulasi. Tidak ada perintah yang dikirim.')
+  return 'Data demo tersimpan sementara.'
+ }
  if(path==='radius'){
  let q=obj.Radius
  if(q.Action==='nas'){let id=String(q.ID||radDemo.NAS.length+1);radDemo.NAS=radDemo.NAS.filter(n=>n.id!==id).concat({id,name:q.Name,ip:q.IP,type:'other'})}
@@ -66,7 +84,7 @@ async function api(path,obj){
  }
  if(['version','check','apply','rollback'].includes(path)){
  if(path==='apply'||path==='rollback'){prev=ver;ver=obj.Tag;return {Simulation:true}}
- return {Version:ver,Previous:prev,Repo:'contoh/lintas-monitor',Arch:'arm64',Enabled:true,Latest:path==='check'?'v3.8.0':'',New:path==='check'&&ver==='v3.7.0',Note:'Simulasi GitHub · tanpa unduhan.'}
+ return {Version:ver,Previous:prev,Repo:'contoh/lintas-monitor',Arch:'arm64',Enabled:true,Latest:path==='check'?'v3.9.0':'',New:path==='check'&&ver==='v3.8.0',Note:'Simulasi GitHub · tanpa unduhan.'}
  }
  if(path==='password')throw Error('Password tidak dapat diganti pada demo.')
  if(path==='api')return [...simulated]
@@ -80,4 +98,4 @@ async function api(path,obj){
  return !p?.Valid?[]:Array.from({length:m},(_,i)=>[Date.now()-(m-1-i)*60000,p.Rx*(1+.38*Math.sin(i*.63)+.5*Math.random()),p.Tx*(1+.2*Math.cos(i*.34)+.3*Math.sin(i*.18)+.35*Math.random())])
 }
 """ +s[s.index("$('login').onsubmit"):]
-Path('Lintas-V3.7.0-Demo.html').write_text(s)
+Path('Lintas-V3.8.0-Demo.html').write_text(s)

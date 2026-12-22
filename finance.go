@@ -14,6 +14,7 @@ import (
 const dayLayout = "2006-01-02"
 
 type Bill struct {
+	OrderID, PayURL, PayStatus, PayCreated                                                 string
 	ID, Customer, Name, Plan, Due, Period, Issued, Paid, Method, Reference, Sales, Settled string
 	Amount, Commission                                                                     int64
 }
@@ -205,10 +206,10 @@ func (b *Book) transact(q FinanceRequest, now time.Time) (string, error) {
 		if a == nil || a.Revision != q.Revision || a.Status != "Terdaftar" || a.Invoice == "" || q.Grace < 0 || q.Grace > 90 {
 			return "", invalidFinance
 		}
-		if q.AutoCut && (a.External || a.Isolated || a.Offer.POP == "" || targets[a.Offer.POP].NAS == "" || !q.Monthly) {
+		if q.AutoCut && (a.External || a.Isolated || a.Offer.POP == "" || currentTargets()[a.Offer.POP].NAS == "" || !q.Monthly) {
 			return "", errors.New("Hubungkan POP dan aktifkan bulanan. Lepas isolir manual dahulu.")
 		}
-		r := targets[a.Offer.Router]
+		r := currentTargets()[a.Offer.Router]
 		if q.AutoCut && r.Auto && containsUser(r.AutoUsers, a.Username) {
 			return "", errors.New("Kebijakan lama masih mengelola akun ini")
 		}
@@ -247,6 +248,9 @@ func (b *Book) transact(q FinanceRequest, now time.Time) (string, error) {
 				return "", nil
 			}
 			a = b.subscriber(v.Customer)
+			if v.PayStatus == "pending" {
+				return "", errors.New("QRIS masih aktif. Tunggu hasil verifikasi Midtrans.")
+			}
 			ref := strings.TrimSpace(q.Reference)
 			if a == nil || q.Amount != v.Amount || v.Paid != "" || len(ref) > 80 || strings.ContainsAny(ref, "\n\r\x00") {
 				return "", invalidFinance

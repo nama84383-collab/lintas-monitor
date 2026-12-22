@@ -12,7 +12,7 @@ import (
 type Existing struct{ Source, User, Profile string }
 
 func discovered(ctx context.Context, name string) ([]Existing, error) {
-	t, ok := targets[name]
+	t, ok := currentTargets()[name]
 	if !ok {
 		return nil, badPOP
 	}
@@ -56,7 +56,7 @@ func discovered(ctx context.Context, name string) ([]Existing, error) {
 func importAPI(w http.ResponseWriter, q Order) {
 	if q.Action == "sources" {
 		sources := map[string]string{}
-		for name, t := range targets {
+		for name, t := range currentTargets() {
 			if t.DSN != "" {
 				sources[name] = "FreeRADIUS"
 			} else if t.NAS != "" {
@@ -116,7 +116,7 @@ func importAPI(w http.ResponseWriter, q Order) {
 	http.Error(w, "Akun berubah atau sudah diimpor", 409)
 }
 func (b *Book) attach(v Existing, c Subscriber) error {
-	t := targets[v.Source]
+	t := currentTargets()[v.Source]
 	for _, p := range b.Offers {
 		if p.ID != c.PlanID || p.Disabled || p.Router != v.Source || p.Mode == "radius" && t.DSN == "" || p.Mode == "lokal" && t.NAS == "" {
 			continue

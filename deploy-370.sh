@@ -2,6 +2,7 @@
 # Upgrade supervisor v3.6.0 or finish local SQL setup after web update.
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
+if grep -q "v3.8.0" build.sh;then echo "Untuk paket ini gunakan bash deploy-380.sh";exit 1;fi
 [[ $EUID == 0 ]] || { echo 'Jalankan sebagai root';exit 1; }
 d=/var/lib/lintas-v2
 cfg=/etc/lintas-v2.env

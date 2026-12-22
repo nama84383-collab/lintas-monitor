@@ -53,6 +53,9 @@ func (t targetConfig) call(ctx context.Context, method, path string, in row, out
 	if t.NAS == "" || t.User == "" || t.Password == "" || !strings.HasPrefix(t.URL, "https://") {
 		return badPOP
 	}
+	if t.Native {
+		return t.nativeCall(ctx, method, path, in, out)
+	}
 	b, _ := json.Marshal(in)
 	if in == nil {
 		b = nil
@@ -123,7 +126,7 @@ func (t targetConfig) ensure(ctx context.Context, path string, v row) error {
 	return badPOP
 }
 func (o *Offer) prepare() error {
-	t, ok := targets[o.POP]
+	t, ok := currentTargets()[o.POP]
 	if !ok || t.NAS == "" || t.Pool == "" || t.Gateway == "" {
 		return badPOP
 	}
@@ -143,7 +146,7 @@ func (o *Offer) prepare() error {
 	return nil
 }
 func (o Offer) syncPlan(ctx context.Context) error {
-	t := targets[o.POP]
+	t := currentTargets()[o.POP]
 	p := o
 	if p.prepare() != nil || p.Profile != o.Profile || p.Pool != o.Pool || p.Router != o.Router {
 		return badPOP
@@ -163,7 +166,7 @@ func (o Offer) syncPlan(ctx context.Context) error {
 	if o.Mode != "radius" {
 		return nil
 	}
-	db, e := radiusDB(targets[o.Router])
+	db, e := radiusDB(currentTargets()[o.Router])
 	if e != nil {
 		return radiusErr
 	}
@@ -223,7 +226,7 @@ func (t targetConfig) secrets(ctx context.Context, name string) ([]row, error) {
 	return rows, e
 }
 func changeAccess(a Account, want bool) error {
-	t := targets[a.Offer.POP]
+	t := currentTargets()[a.Offer.POP]
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if a.Status != "Terdaftar" || a.Offer.POP == "" || t.NAS == "" {
@@ -238,7 +241,7 @@ func changeAccess(a Account, want bool) error {
 		return badPOP
 	}
 	if a.Offer.Mode == "radius" {
-		r := targets[a.Offer.Router]
+		r := currentTargets()[a.Offer.Router]
 		if len(rows) != 0 || r.IsolateGroup != blocked || r.Auto && containsUser(r.AutoUsers, a.Username) {
 			return errors.New("Periksa secret lokal, grup isolir atau kebijakan otomatis pelanggan")
 		}
@@ -297,13 +300,16 @@ func monitor(b Book) map[string]string {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	result := map[string]string{}
-	for id, t := range targets {
+	for id, t := range currentTargets() {
 		if t.NAS == "" {
 			continue
 		}
-		list, e := t.sessions(ctx, "")
+		list, e := cachedRows(ctx, t, "ppp/active?.proplist=name,service,address,uptime", 20*time.Second)
 		status := map[string]string{}
 		for _, s := range list {
+			if s["service"] != "pppoe" {
+				continue
+			}
 			status[s["name"]] = "Online · " + s["address"] + " · " + s["uptime"]
 		}
 		result["pop:"+id] = "API terhubung"

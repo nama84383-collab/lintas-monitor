@@ -1,0 +1,15 @@
+[Unit]
+Description=Backup PostgreSQL Lintas ke restic
+After=network-online.target postgresql.service
+Wants=network-online.target
+ConditionPathExists=/etc/lintas-cloud.env
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/lintas-cloud.env
+ExecStart=/bin/bash /usr/local/lib/lintas/cloud-backup.sh
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=3h
+UMask=0077
+PrivateTmp=yes

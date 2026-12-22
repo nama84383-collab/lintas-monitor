@@ -15,7 +15,7 @@ var staffFile = "staff.json"
 
 func readStaff() (map[string]Staff, error) {
 	m := map[string]Staff{}
-	buf, e := os.ReadFile(staffFile)
+	buf, e := stateRead("staff", staffFile)
 	if os.IsNotExist(e) {
 		return m, nil
 	}
@@ -58,7 +58,7 @@ func staffAPI(w http.ResponseWriter, q FinanceRequest) {
 			http.Error(w, "Aksi tidak dikenal", 400)
 			return
 		}
-		if atomicJSON(staffFile, m) != nil {
+		if saveStaff(m) != nil {
 			http.Error(w, "Gagal menyimpan staf", 500)
 			return
 		}
